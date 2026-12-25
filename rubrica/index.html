@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- El navegador bloquea cualquier conexión a otros servidores. Solo se permite
+       esta misma web y AutoFirma dentro de tu equipo (127.0.0.1 y el protocolo afirma:). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' wss://127.0.0.1:* ws://127.0.0.1:* https://127.0.0.1:* http://127.0.0.1:*; frame-src afirma:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Rúbrica · Firma y ordena tus PDF sin subirlos a ningún sitio</title>
+  <meta name="description" content="Firma PDF con tu DNIe o certificado digital mediante AutoFirma, estampa tu firma manuscrita, une, separa, gira, numera y revisa los datos de tus documentos. Todo ocurre en tu navegador: nada se sube a un servidor.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#eff0ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151823" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <!-- DEPLOY STEP: sustituir por la dirección pública definitiva -->
+  <meta property="og:title" content="Rúbrica · Firma y ordena tus PDF sin subirlos a ningún sitio">
+  <meta property="og:description" content="Firma con tu DNIe mediante AutoFirma, une, separa y numera PDF. Todo en tu navegador.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:image" content="assets/og-rubrica.jpg">
+  <meta property="og:url" content="./">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=1">
+  <script src="js/tema-inicial.js?v=1"></script>
+  <script src="js/sin-servidor.js?v=1" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#principal" data-saltar>Saltar al contenido</a>
+  <div class="fondo" aria-hidden="true" data-fondo></div>
+
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-rubrica" viewBox="0 0 300 120"><path pathLength="1" d="M14 86C16.7 80.3 25 62.3 30 52C35 41.7 40.3 25 44 24C47.7 23 51.3 36 52 46C52.7 56 50 75 48 84C46 93 39.3 98.7 40 100C40.7 101.3 47.7 98.7 52 92C56.3 85.3 62 68 66 60C70 52 73 43.7 76 44C79 44.3 82 56.3 84 62C86 67.7 85.7 79 88 78C90.3 77 94.7 61 98 56C101.3 51 105.3 46.3 108 48C110.7 49.7 112.3 60.7 114 66C115.7 71.3 115.3 85 118 80C120.7 75 126.7 46.3 130 36C133.3 25.7 136 16.7 138 18C140 19.3 141.7 32.3 142 44C142.3 55.7 138.7 83.3 140 88C141.3 92.7 146.3 77 150 72C153.7 67 158 59 162 58C166 57 170.3 63.3 174 66C177.7 68.7 180.3 75.7 184 74C187.7 72.3 192 60.7 196 56C200 51.3 204 45.3 208 46C212 46.7 215.3 56 220 60C224.7 64 230 69.3 236 70C242 70.7 249.3 66 256 64C262.7 62 270.7 57 276 58C281.3 59 289 65 288 70C287 75 280.3 83.3 270 88C259.7 92.7 242.7 96 226 98C209.3 100 189.3 100 170 100C150.7 100 127.7 99 110 98C92.3 97 75.7 95.3 64 94C52.3 92.7 41 91.7 40 90C39 88.3 49.3 85.3 58 84C66.7 82.7 86.3 82.3 92 82"/></symbol>
+    <symbol id="i-abrir" viewBox="0 0 24 24"><path d="M4 19.5V6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h7a1.5 1.5 0 0 1 1.5 1.5v2"/><path d="M4 19.5 6.6 12a1.5 1.5 0 0 1 1.4-1h12.5a1 1 0 0 1 .95 1.3L19 19.5H4Z"/></symbol>
+    <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 16.5v2a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2"/></symbol>
+    <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-deshacer" viewBox="0 0 24 24"><path d="M8.5 7.5 4.5 11.5l4 4"/><path d="M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-3"/></symbol>
+    <symbol id="i-girar-izq" viewBox="0 0 24 24"><path d="M5 9.5A7.5 7.5 0 1 1 6.2 16"/><path d="M4.5 4.5v5h5"/></symbol>
+    <symbol id="i-girar-der" viewBox="0 0 24 24"><path d="M19 9.5A7.5 7.5 0 1 0 17.8 16"/><path d="M19.5 4.5v5h-5"/></symbol>
+    <symbol id="i-papelera" viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.5 7V5.2c0-.4.3-.7.7-.7h3.6c.4 0 .7.3.7.7V7"/><path d="M6.5 7l.8 11.6c.1.8.7 1.4 1.5 1.4h6.4c.8 0 1.4-.6 1.5-1.4L17.5 7"/></symbol>
+    <symbol id="i-duplicar" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-todas" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="10" height="13" rx="1"/><path d="M17.5 6.5v12a1 1 0 0 1-1 1h-9"/><path d="M7 12.5c1-2.4 2-3 2.6-1.6.5 1.3 1.1 1.6 2.4-.4"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.75"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+    <symbol id="i-luna" viewBox="0 0 24 24"><path d="M19.5 14.6A7.5 7.5 0 0 1 9.4 4.5a7.5 7.5 0 1 0 10.1 10.1Z"/></symbol>
+    <symbol id="i-izq" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-der" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-asa" viewBox="0 0 24 24"><circle cx="9" cy="7" r=".9"/><circle cx="15" cy="7" r=".9"/><circle cx="9" cy="12" r=".9"/><circle cx="15" cy="12" r=".9"/><circle cx="9" cy="17" r=".9"/><circle cx="15" cy="17" r=".9"/></symbol>
+    <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 4.5 3.5 19h17L12 4.5Z"/><path d="M12 10v4"/><path d="M12 16.6v.1"/></symbol>
+    <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h13.5"/><path d="m13.5 7 5 5-5 5"/></symbol>
+    <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M15.2 5.3a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19H5v-3.5L15.2 5.3Z"/><path d="m13.5 7 3.5 3.5"/></symbol>
+    <symbol id="i-imagen" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.5"/><path d="m4.5 17 4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></symbol>
+    <symbol id="i-hojas" viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="14" rx="1"/><path d="M4.5 6.5v12a2 2 0 0 0 2 2H15"/><path d="M9 7.5h6M9 10.5h6M9 13.5h3.5"/></symbol>
+    <symbol id="i-certificado" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><rect x="6.5" y="9" width="4.5" height="3.6" rx=".6"/><path d="M13.5 9.5h4M13.5 12.5h4M6.5 15.5h11"/></symbol>
+    <symbol id="i-pluma" viewBox="0 0 24 24"><path d="M4.5 19.5c3.6-.6 5.3-1.8 6.9-3.4l7.7-7.7a2.1 2.1 0 0 0-3-3l-7.7 7.7c-1.6 1.6-2.8 3.3-3.4 6.9"/><path d="m13.8 7.2 3 3"/><path d="M14 19.5h5.5"/></symbol>
+    <symbol id="i-unir" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="7" height="9" rx="1"/><rect x="13.5" y="4.5" width="7" height="9" rx="1"/><path d="M7 13.5V16a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2.5"/><path d="M12 18v2.5"/></symbol>
+    <symbol id="i-extraer" viewBox="0 0 24 24"><rect x="4.5" y="7.5" width="9" height="12" rx="1"/><path d="M8.5 7.5V5.5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4"/><path d="M14 10.5h5.5M17 8l2.5 2.5L17 13"/></symbol>
+    <symbol id="i-organizar" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="7.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="7.5" rx="1"/><rect x="4" y="14" width="6.5" height="6" rx="1"/><path d="M13.5 17h6.5M17.5 14.5 20 17l-2.5 2.5"/></symbol>
+    <symbol id="i-marcar" viewBox="0 0 24 24"><rect x="5.5" y="3.5" width="13" height="17" rx="1"/><path d="m8.5 15.5 7-7"/><path d="M10 19h4"/></symbol>
+    <symbol id="i-datos" viewBox="0 0 24 24"><path d="M14.5 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0 7 20.5h3.5"/><path d="M14.5 3.5 18.5 7.5V11"/><path d="M9 8h4M9 11h5"/><circle cx="16" cy="16" r="3"/><path d="m18.2 18.2 2.3 2.3"/></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="1.5"/><path d="M11 3.5v2h2v2h-2v2h2v2h-2"/><rect x="10" y="13" width="4" height="4" rx=".8"/></symbol>
+    <symbol id="i-sello" viewBox="0 0 24 24"><path d="M9.5 4.5h5l-1 6h-3l-1-6Z"/><path d="M6 13.5a2 2 0 0 1 2-2.5h8a2 2 0 0 1 2 2.5l-.5 2h-11l-.5-2Z"/><path d="M5 19.5h14"/></symbol>
+  </svg>
+
+  <!-- ============================================================ PORTADA -->
+  <div id="portada-app" class="vista-portada">
+    <header class="barra" data-barra>
+      <a class="marca" href="#/" aria-label="Rúbrica, inicio">
+        <svg class="marca-trazo" aria-hidden="true"><use href="#i-rubrica"/></svg>
+        <span class="marca-nombre">Rúbrica</span>
+      </a>
+      <nav class="barra-nav" aria-label="Secciones">
+        <a href="#herramientas" data-desplazar>Herramientas</a>
+        <a href="#por-dentro" data-desplazar>Por dentro</a>
+        <a href="#preguntas" data-desplazar>Preguntas</a>
+      </nav>
+      <div class="barra-extra">
+        <button class="boton-icono" type="button" data-tema aria-label="Cambiar a modo oscuro">
+          <svg aria-hidden="true"><use href="#i-luna"/></svg>
+        </button>
+        <a class="boton boton-secundario boton-sm" href="#/mesa">Abrir la mesa</a>
+      </div>
+    </header>
+
+    <main id="principal" tabindex="-1">
+      <section class="portada" aria-labelledby="portada-titulo">
+        <div class="portada-escena" aria-hidden="true">
+          <div class="portada-poster" data-poster></div>
+          <video class="portada-video" data-video muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
+        </div>
+        <div class="portada-texto">
+          <h1 id="portada-titulo" class="heading-1 portada-h1">Firma y ordena tus PDF<br> sin que salgan de tu ordenador</h1>
+          <p class="body-lead portada-entradilla">Rúbrica firma con tu DNIe o tu certificado digital a través de AutoFirma, estampa tu firma manuscrita y une, separa, gira, numera o revisa documentos. Todo ocurre en este navegador.</p>
+          <div class="portada-acciones">
+            <button class="boton boton-primario boton-lg" type="button" data-abrir>
+              <svg aria-hidden="true"><use href="#i-abrir"/></svg>
+              Abrir un PDF
+            </button>
+            <button class="boton-enlace" type="button" data-ejemplo>Probar con un documento de ejemplo</button>
+          </div>
+          <p class="caption-2 portada-nota">También puedes soltarlo en cualquier parte de la página.</p>
+        </div>
+        <a class="portada-registro" href="#por-dentro" data-desplazar>
+          <svg aria-hidden="true"><use href="#i-sello"/></svg>
+          <span><strong data-registro-cifra>0</strong> envíos a otros servidores desde que abriste la página. Así lo comprueba Rúbrica.</span>
+        </a>
+      </section>
+
+      <section class="lema" aria-label="Lema">
+        <p class="lema-texto heading-2" data-lema>Tu firma es tuya<br> y tus papeles, también</p>
+        <svg class="lema-trazo" viewBox="0 0 300 120" aria-hidden="true"><use href="#i-rubrica"/></svg>
+      </section>
+
+      <section id="herramientas" class="herramientas" aria-labelledby="herramientas-titulo">
+        <div class="herramientas-cabecera">
+          <h2 id="herramientas-titulo" class="heading-3">Todo lo que pide un trámite, en una sola mesa</h2>
+          <p class="body-3 texto-medida">Cada herramienta entrega su resultado a la siguiente. Puedes unir dos documentos, numerarlos y firmarlos con tu certificado sin descargar nada entre medias.</p>
+        </div>
+
+        <div class="herramientas-rejilla">
+          <article class="firmar-destacado" aria-labelledby="firmar-titulo">
+            <h3 id="firmar-titulo" class="heading-4">Dos formas de firmar, bien distintas</h3>
+            <div class="firmar-modo">
+              <div class="firmar-ilustracion firmar-ilustracion-cert" aria-hidden="true">
+                <svg viewBox="0 0 220 132" class="ilus-cert">
+                  <rect class="ilus-hoja" x="44" y="8" width="132" height="116" rx="2"/>
+                  <path class="ilus-linea" d="M60 28h70M60 40h96M60 52h84M60 64h92"/>
+                  <rect class="ilus-sello" x="92" y="80" width="72" height="30" rx="2"/>
+                  <path class="ilus-sello-texto" d="M100 91h44M100 99h30"/>
+                  <g class="ilus-tarjeta"><rect x="6" y="70" width="58" height="38" rx="5"/><rect x="14" y="82" width="12" height="10" rx="2"/><path d="M32 84h22M32 92h16M14 100h40"/></g>
+                </svg>
+              </div>
+              <div>
+                <h4 class="title-1">Con certificado, mediante AutoFirma</h4>
+                <p class="body-3">La firma electrónica oficial. Tu DNIe o tu certificado de la FNMT firman dentro de AutoFirma; Rúbrica solo le entrega el documento y el sitio donde quieres el sello. El PIN se escribe en AutoFirma, nunca aquí.</p>
+                <p class="caption-2 dato">PAdES · visible o invisible · motivo, lugar y texto del sello</p>
+                <a class="enlace-flecha" href="#/mesa/certificado">Firmar con certificado <svg aria-hidden="true"><use href="#i-flecha"/></svg></a>
+              </div>
+            </div>
+            <div class="firmar-modo">
+              <div class="firmar-ilustracion" aria-hidden="true">
+                <svg viewBox="0 0 220 132" class="ilus-rubrica">
+                  <rect class="ilus-hoja" x="44" y="8" width="132" height="116" rx="2"/>
+                  <path class="ilus-linea" d="M60 28h70M60 40h96M60 52h84M60 64h92"/>
+                  <path class="ilus-firma-linea" d="M100 112h64"/>
+                  <svg x="96" y="76" width="74" height="30" viewBox="0 0 300 120"><use class="ilus-trazo" href="#i-rubrica"/></svg>
+                </svg>
+              </div>
+              <div>
+                <h4 class="title-1">Con tu rúbrica manuscrita</h4>
+                <p class="body-3">Tu firma escaneada o dibujada con el dedo, estampada como imagen. Sirve para rubricar cada hoja de un contrato y firmar al final, en un solo paso.</p>
+                <p class="caption-2 dato">Se guarda solo en este navegador · puedes exportarla</p>
+                <a class="enlace-flecha" href="#/mesa/rubricar">Rubricar un documento <svg aria-hidden="true"><use href="#i-flecha"/></svg></a>
+              </div>
+            </div>
+          </article>
+
+          <ol class="indice" aria-label="Más herramientas">
+            <li class="indice-fila">
+              <span class="mini mini-unir" aria-hidden="true"><i></i><i></i></span>
+              <div>
+                <h3 class="title-2"><a href="#/mesa/unir">Unir</a></h3>
+                <p class="body-6">Junta varios PDF en el orden que elijas. Arrastra para reordenarlos antes de unir.</p>
+              </div>
+            </li>
+            <li class="indice-fila">
+              <span class="mini mini-extraer" aria-hidden="true"><i></i><i></i><i></i></span>
+              <div>
+                <h3 class="title-2"><a href="#/mesa/extraer">Extraer páginas</a></h3>
+                <p class="body-6">Escribe <span class="mono">1-3, 5, 8-10</span> o marca miniaturas. Sale un PDF con ellas, o uno por página en un ZIP.</p>
+              </div>
+            </li>
+            <li class="indice-fila">
+              <span class="mini mini-organizar" aria-hidden="true"><i></i><i></i></span>
+              <div>
+                <h3 class="title-2"><a href="#/mesa/organizar">Organizar</a></h3>
+                <p class="body-6">Endereza páginas escaneadas del revés, quita las que sobran y cambia el orden arrastrando.</p>
+              </div>
+            </li>
+            <li class="indice-fila">
+              <span class="mini mini-marcar" aria-hidden="true"><i></i><b>COPIA</b></span>
+              <div>
+                <h3 class="title-2"><a href="#/mesa/marcar">Marcar y numerar</a></h3>
+                <p class="body-6">Añade «Copia para…» o «Página 3 de 12». Útil para proteger la fotocopia de tu DNI antes de enviarla.</p>
+              </div>
+            </li>
+            <li class="indice-fila">
+              <span class="mini mini-datos" aria-hidden="true"><i></i><i></i><i></i></span>
+              <div>
+                <h3 class="title-2"><a href="#/mesa/datos">Revisar datos</a></h3>
+                <p class="body-6">Mira qué cuenta tu PDF de ti antes de enviarlo: autor, programa, fechas. Corrígelo o bórralo.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="por-dentro" class="por-dentro" aria-labelledby="por-dentro-titulo">
+        <div class="por-dentro-diagrama" aria-hidden="true">
+          <svg viewBox="0 0 500 324" class="diagrama">
+            <g class="diag-equipo">
+              <rect x="14" y="14" width="472" height="232" rx="12"/>
+              <text x="34" y="44" class="diag-rotulo">Tu equipo</text>
+            </g>
+            <g class="diag-caja">
+              <rect x="34" y="64" width="258" height="160" rx="8"/>
+              <text x="54" y="94" class="diag-titulo">Este navegador</text>
+              <text x="54" y="124" class="diag-dato">PDF.js · lee y dibuja</text>
+              <text x="54" y="148" class="diag-dato">pdf-lib · une, gira, marca</text>
+              <text x="54" y="172" class="diag-dato">Rúbrica · la mesa</text>
+              <text x="54" y="206" class="diag-dato diag-suave">memoria de la pestaña</text>
+            </g>
+            <g class="diag-caja">
+              <rect x="356" y="64" width="116" height="160" rx="8"/>
+              <text x="372" y="94" class="diag-titulo">AutoFirma</text>
+              <text x="372" y="124" class="diag-dato">certificado</text>
+              <text x="372" y="148" class="diag-dato">y PIN</text>
+            </g>
+            <path class="diag-enlace" d="M292 144h64"/>
+            <text x="324" y="134" text-anchor="middle" class="diag-mini">127.0.0.1</text>
+            <g class="diag-fuera">
+              <rect x="145" y="272" width="210" height="40" rx="8"/>
+              <text x="250" y="297" text-anchor="middle" class="diag-dato">servidores de terceros</text>
+              <path class="diag-corte" d="M250 246v26"/>
+              <path class="diag-aspa" d="m240 252 20 14m0-14-20 14"/>
+            </g>
+          </svg>
+        </div>
+        <div class="por-dentro-texto">
+          <h2 id="por-dentro-titulo" class="heading-3">No hay servidor que guarde tus documentos. Así está construida</h2>
+          <dl class="hechos">
+            <div>
+              <dt class="title-2">Son archivos estáticos</dt>
+              <dd class="body-3">HTML, CSS y JavaScript. Tu navegador hace todo el trabajo con PDF.js y pdf-lib, dos bibliotecas libres incluidas en la propia web.</dd>
+            </div>
+            <div>
+              <dt class="title-2">AutoFirma habla dentro de tu equipo</dt>
+              <dd class="body-3">Para firmar con certificado, la página conversa con AutoFirma por la dirección 127.0.0.1, que no sale de tu ordenador. Tu clave privada no se mueve de tu tarjeta o de tu almacén de certificados.</dd>
+            </div>
+            <div>
+              <dt class="title-2">El navegador lo hace cumplir</dt>
+              <dd class="body-3">La página declara una política de seguridad que bloquea cualquier conexión a otros servidores, y el sello de la cabecera cuenta en directo los intentos. Si quieres comprobarlo tú: abre Rúbrica, desconecta el wifi y sigue trabajando.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="pasos" aria-labelledby="pasos-titulo">
+        <h2 id="pasos-titulo" class="heading-4">Firmar con certificado, de principio a fin</h2>
+        <ol class="pasos-lista">
+          <li>
+            <span class="pasos-num" aria-hidden="true">1</span>
+            <h3 class="title-2">Instala AutoFirma</h3>
+            <p class="body-6">Desde <a href="https://firmaelectronica.gob.es/descargas" rel="noopener" target="_blank">firmaelectronica.gob.es</a>, el portal oficial. Es gratuito y basta con hacerlo una vez.</p>
+          </li>
+          <li>
+            <span class="pasos-num" aria-hidden="true">2</span>
+            <h3 class="title-2">Coloca el sello</h3>
+            <p class="body-6">Abre tu PDF, elige firma visible o invisible y arrastra el recuadro sobre la página.</p>
+          </li>
+          <li>
+            <span class="pasos-num" aria-hidden="true">3</span>
+            <h3 class="title-2">Firma en AutoFirma</h3>
+            <p class="body-6">AutoFirma te pide el certificado y el PIN en su propia ventana. Al terminar, descargas el PDF firmado.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="preguntas" class="preguntas" aria-labelledby="preguntas-titulo">
+        <div class="preguntas-cabecera">
+          <h2 id="preguntas-titulo" class="heading-3">Preguntas antes de firmar</h2>
+          <p class="body-6">Las dudas que más se repiten al firmar papeles en digital.</p>
+        </div>
+        <div class="preguntas-lista">
+          <details>
+            <summary class="title-2">¿Tiene validez legal?</summary>
+            <p class="body-3">La firma con certificado que hace AutoFirma es una firma electrónica en formato PAdES. Con el DNIe es una firma cualificada, que la ley equipara a la manuscrita. Con un certificado de la FNMT instalado en el ordenador es una firma avanzada con certificado cualificado, la que aceptan a diario la Administración y la mayoría de empresas. La rúbrica estampada, en cambio, es solo la imagen de tu firma: vale donde basta una firma escaneada.</p>
+          </details>
+          <details>
+            <summary class="title-2">¿Se sube mi documento a algún sitio?</summary>
+            <p class="body-3">No. Rúbrica no tiene un servidor al que subirlo. El documento se lee y se modifica en la memoria de tu navegador y desaparece al cerrar la pestaña. El sello de la cabecera cuenta cualquier envío a otros servidores, y la política de seguridad de la página los bloquea.</p>
+          </details>
+          <details>
+            <summary class="title-2">¿Qué tengo que instalar?</summary>
+            <p class="body-3">Nada para unir, separar, organizar, marcar o rubricar. Para firmar con certificado necesitas AutoFirma 1.9 o posterior y tu certificado instalado, o tu DNIe con un lector.</p>
+          </details>
+          <details>
+            <summary class="title-2">Mi PDF tiene contraseña</summary>
+            <p class="body-3">Si conoces la contraseña, Rúbrica lo abre para verlo, pero no puede modificarlo. Ábrelo en tu lector habitual, usa Imprimir y elige Guardar como PDF: tendrás una copia sin protección con la que trabajar.</p>
+          </details>
+          <details>
+            <summary class="title-2">Adobe muestra un aviso amarillo en mi firma</summary>
+            <p class="body-3">Casi siempre es su lista de confianza europea, que está sin actualizar. En Adobe Acrobat ve a Preferencias, Firmas, Identidades y certificados de confianza, y actualiza la lista. Para una comprobación oficial, usa el servicio VALIDe del Gobierno de España.</p>
+          </details>
+          <details>
+            <summary class="title-2">¿Funciona en el móvil?</summary>
+            <p class="body-3">Unir, separar, organizar, marcar y rubricar, sí. La firma con certificado necesita AutoFirma en un ordenador con Windows, macOS o Linux: en el móvil haría falta un servidor intermedio, y Rúbrica no usa ninguno.</p>
+          </details>
+          <details>
+            <summary class="title-2">¿Dónde se guardan mis firmas manuscritas?</summary>
+            <p class="body-3">En este navegador, en este ordenador. Si cambias de equipo, expórtalas desde la mesa y vuelve a importarlas en el nuevo. La copia contiene la imagen de tu firma: guárdala como guardarías tu DNI.</p>
+          </details>
+          <details>
+            <summary class="title-2">¿Cuánto cuesta?</summary>
+            <p class="body-3">Nada. Rúbrica es software libre con licencia EUPL 1.2, basado en el proyecto firmar-pdf. Puedes revisar el código o alojar tu propia copia.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="cierre" aria-labelledby="cierre-titulo">
+        <div class="cierre-hoja" data-zona-soltar>
+          <svg class="cierre-trazo" aria-hidden="true"><use href="#i-rubrica"/></svg>
+          <h2 id="cierre-titulo" class="heading-3">Suelta aquí el PDF que tienes pendiente</h2>
+          <p class="body-3">Sin cuentas. Sin subidas. Sin esperas.</p>
+          <button class="boton boton-primario boton-lg" type="button" data-abrir>
+            <svg aria-hidden="true"><use href="#i-abrir"/></svg>
+            Abrir un PDF
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pie">
+      <div class="pie-marca">
+        <svg class="marca-trazo" aria-hidden="true"><use href="#i-rubrica"/></svg>
+        <span class="marca-nombre">Rúbrica</span>
+      </div>
+      <div class="pie-texto caption-2">
+        <p>Basado en <a href="https://ltrullen.github.io/firmar-pdf/" rel="noopener" target="_blank">firmar-pdf</a>. Código propio con licencia <a href="LICENSE">EUPL 1.2</a>. Usa PDF.js (Apache 2.0), pdf-lib (MIT) y AutoScript de Cliente @firma (GPL 2 o EUPL 1.1). Tipografías Bricolage Grotesque y Atkinson Hyperlegible (OFL). <a href="THIRD_PARTY.md">Componentes de terceros</a>.</p>
+        <p>Privacidad: sin cookies, sin analítica y sin servidor de documentos. El tema elegido y tus firmas guardadas se quedan en este navegador. La animación de portada se renderizó con Blender.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ============================================================ MESA DE TRABAJO -->
+  <div id="mesa" class="vista-mesa" hidden>
+    <header class="mesa-barra">
+      <a class="marca marca-compacta" href="#/" aria-label="Volver a la portada de Rúbrica">
+        <svg class="marca-trazo" aria-hidden="true"><use href="#i-rubrica"/></svg>
+        <span class="marca-nombre">Rúbrica</span>
+      </a>
+      <div class="expediente" data-expediente aria-live="polite"></div>
+      <div class="mesa-acciones">
+        <button class="boton boton-secundario boton-sm" type="button" data-deshacer hidden>
+          <svg aria-hidden="true"><use href="#i-deshacer"/></svg>
+          <span>Versión anterior</span>
+        </button>
+        <button class="boton boton-secundario boton-sm" type="button" data-abrir>
+          <svg aria-hidden="true"><use href="#i-abrir"/></svg>
+          <span>Abrir PDF</span>
+        </button>
+      </div>
+      <button class="boton-icono" type="button" data-tema aria-label="Cambiar a modo oscuro">
+        <svg aria-hidden="true"><use href="#i-luna"/></svg>
+      </button>
+    </header>
+
+    <nav class="carril" aria-label="Herramientas" data-carril>
+      <a class="carril-item" href="#/mesa" data-herramienta="resumen"><svg aria-hidden="true"><use href="#i-hojas"/></svg><span>Documento</span></a>
+      <p class="carril-grupo">Preparar</p>
+      <a class="carril-item" href="#/mesa/unir" data-herramienta="unir"><svg aria-hidden="true"><use href="#i-unir"/></svg><span>Unir</span></a>
+      <a class="carril-item" href="#/mesa/extraer" data-herramienta="extraer"><svg aria-hidden="true"><use href="#i-extraer"/></svg><span>Extraer páginas</span></a>
+      <a class="carril-item" href="#/mesa/organizar" data-herramienta="organizar"><svg aria-hidden="true"><use href="#i-organizar"/></svg><span>Organizar</span></a>
+      <p class="carril-grupo">Completar</p>
+      <a class="carril-item" href="#/mesa/marcar" data-herramienta="marcar"><svg aria-hidden="true"><use href="#i-marcar"/></svg><span>Marcar y numerar</span></a>
+      <a class="carril-item" href="#/mesa/datos" data-herramienta="datos"><svg aria-hidden="true"><use href="#i-datos"/></svg><span>Revisar datos</span></a>
+      <p class="carril-grupo">Firmar</p>
+      <a class="carril-item" href="#/mesa/rubricar" data-herramienta="rubricar"><svg aria-hidden="true"><use href="#i-pluma"/></svg><span>Rubricar</span></a>
+      <a class="carril-item" href="#/mesa/certificado" data-herramienta="certificado"><svg aria-hidden="true"><use href="#i-certificado"/></svg><span>Firmar con certificado</span></a>
+    </nav>
+
+    <main class="escenario" id="escenario" tabindex="-1" aria-label="Documento"></main>
+    <aside class="inspector" id="inspector" aria-label="Opciones de la herramienta">
+      <section class="insp-resultado" data-resultado hidden aria-live="polite"></section>
+      <div class="insp-cuerpo" data-inspector></div>
+    </aside>
+  </div>
+
+  <!-- ============================================================ COMUNES -->
+  <input type="file" id="entrada-pdf" accept="application/pdf,.pdf" multiple hidden>
+  <div class="soltar" data-soltar hidden>
+    <div class="soltar-hoja">
+      <svg aria-hidden="true"><use href="#i-abrir"/></svg>
+      <p class="title-1">Suelta para abrir en Rúbrica</p>
+      <p class="caption-2">El archivo se queda en tu equipo.</p>
+    </div>
+  </div>
+  <dialog class="dialogo-registro" data-dialogo-registro aria-labelledby="registro-titulo">
+    <h2 id="registro-titulo" class="title-1">Registro de envíos</h2>
+    <p class="body-6">Rúbrica anota cada petición que esta página hace a un servidor distinto de este. Las conexiones con AutoFirma en tu propio equipo (127.0.0.1) no cuentan, porque no salen de él.</p>
+    <p class="body-4 registro-estado" data-registro-estado>Desde que abriste la página: 0 envíos.</p>
+    <ul class="registro-lista mono caption-2" data-registro-lista></ul>
+    <div class="dialogo-pie"><button class="boton boton-secundario boton-sm" type="button" data-cerrar-dialogo>Cerrar</button></div>
+  </dialog>
+  <dialog class="dialogo-registro" data-dialogo-clave aria-labelledby="clave-titulo">
+    <h2 id="clave-titulo" class="title-1">Este PDF tiene contraseña</h2>
+    <p class="body-6" data-clave-texto>Escríbela para verlo. La contraseña se queda en esta pestaña y no se guarda en ningún sitio.</p>
+    <label class="campo">
+      <span>Contraseña del PDF</span>
+      <input class="entrada" type="password" autocomplete="off" data-clave-entrada>
+    </label>
+    <p class="error-campo" data-clave-error hidden>Esa contraseña no abre el documento. Prueba otra vez.</p>
+    <div class="dialogo-pie">
+      <button class="boton boton-secundario boton-sm" type="button" data-clave-cancelar>Cancelar</button>
+      <button class="boton boton-primario boton-sm" type="button" data-clave-abrir>Abrir</button>
+    </div>
+  </dialog>
+  <p class="sr-only" aria-live="polite" data-anuncio></p>
+
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>
