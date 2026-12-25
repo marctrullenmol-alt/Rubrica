@@ -179,7 +179,7 @@ export function mostrarResultado(r) {
       h('div', { class: 'fichas' }, resto)));
   }
   if (r.firmado) {
-    partes.push(nota('No cambies este PDF con otras herramientas: cualquier cambio invalidaría la firma. Si necesitas otro cambio, hazlo sobre la versión anterior y vuelve a firmar.', { tipo: 'aviso' }));
+    partes.push(nota('No cambies este PDF con otras herramientas: cualquier cambio invalidaría la firma. Otra firma con certificado sí puedes añadirla. Si necesitas otro cambio, hazlo sobre la versión anterior y vuelve a firmar.', { tipo: 'aviso' }));
   }
   if (r.tipo === 'zip') {
     partes.push(h('p', { class: 'caption-5' }, 'El documento de la mesa no cambia. Para seguir con uno de estos archivos, descomprímelo y ábrelo aquí.'));
