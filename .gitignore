@@ -1,0 +1,12 @@
+# Fotogramas de Blender: se regeneran con produccion/rubrica_loop.py
+produccion/render/
+*.log
+
+# Configuración local del editor y de Claude
+.claude/
+.vscode/
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
