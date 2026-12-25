@@ -6,6 +6,7 @@ import { vacio, avisosDoc } from '../mesa.js';
 import {
   h, icono, plural, formatoBytes, descargar, cabecera, seccion,
 } from '../util.js';
+import { esTactil } from '../tactil.js';
 
 const ACCIONES = [
   { id: 'certificado', icono: 'i-certificado', titulo: 'Firmar con certificado', texto: 'Con AutoFirma o con el archivo de tu certificado' },
@@ -33,7 +34,9 @@ export default {
     if (!d) {
       vacio(escenario, {
         titulo: 'Abre un PDF para empezar',
-        texto: 'Arrástralo aquí o elígelo de tu equipo. Se queda en este navegador: no se sube a ningún sitio.',
+        texto: esTactil()
+          ? 'Elígelo entre tus archivos. Se queda en este navegador: no se sube a ningún sitio.'
+          : 'Arrástralo aquí o elígelo de tu equipo. Se queda en este navegador: no se sube a ningún sitio.',
       });
       inspector.append(h('div', { class: 'insp' },
         cabecera('Mesa de trabajo', 'Cada herramienta entrega su resultado a la siguiente, sin descargar nada entre medias.'),

@@ -13,6 +13,7 @@ import { vacio, avisosDoc, mostrarResultado } from '../mesa.js';
 import {
   h, icono, uid, plural, formatoBytes, dataUrlABytes, descargar, cabecera, seccion, segmentado, nota, estado, ocupado, campo, anunciar,
 } from '../util.js';
+import { esTactil } from '../tactil.js';
 
 const TINTAS = { azul: '#1f3fb8', negra: '#1b1e26' };
 
@@ -186,7 +187,8 @@ export default {
         h('div', { class: 'insp-fila' },
           segmentado('tinta-firma', [{ valor: 'azul', texto: 'Tinta azul' }, { valor: 'negra', texto: 'Tinta negra' }], tinta, (v) => { tinta = v; pad?.color(TINTAS[v]); }, 'Color de la tinta')),
         h('div', { class: 'insp-fila' }, deshacer, borrar),
-        h('p', { class: 'caption-5' }, '¿Sin ratón ni pantalla táctil? Sube una foto de tu firma en «Subir imagen».'));
+        // En una pantalla táctil se firma con el dedo: la pregunta sobra.
+        esTactil() ? null : h('p', { class: 'caption-5' }, '¿Sin ratón ni pantalla táctil? Sube una foto de tu firma en «Subir imagen».'));
 
       // Subir imagen
       const entradaImagen = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: () => { archivoSubido = entradaImagen.files[0] || null; entradaImagen.value = ''; procesar(); } });

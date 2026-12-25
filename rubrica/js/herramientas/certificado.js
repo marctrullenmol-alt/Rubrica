@@ -11,6 +11,7 @@ import { vacio, mostrarResultado } from '../mesa.js';
 import {
   h, icono, plural, formatoBytes, bytesABase64, base64ABytes, dataUrlABytes, cabecera, seccion, segmentado, deslizador, nota, estado, ocupado, campo, anunciar,
 } from '../util.js';
+import { esTactil } from '../tactil.js';
 import { ErrorFirma } from '../firma/asn1.js';
 import { abrirP12 } from '../firma/p12.js';
 import { firmarPdf, revisarFirma, rellenarTexto, formatearFecha } from '../firma/pades.js';
@@ -143,6 +144,8 @@ export default {
     if (memoria?.version !== d.version) memoria = { version: d.version, rect: rectEjemplo(d) };
     const st = memoria;
     const movil = esMovil();
+    // Con el dedo, arrastrar sobre la página la desplaza: el sello se pone tocando donde debe ir.
+    const tactil = esTactil();
     let caja = null;
     let firmando = false;
     let destruido = false;
@@ -153,7 +156,7 @@ export default {
     /* ---------- escenario */
     const visor = crearVisor(escenario, d, {
       pagina: st.rect?.pagina || d.paginas,
-      ayuda: 'Arrastra sobre la página para dibujar dónde irá el sello.',
+      ayuda: tactil ? 'Toca la página donde irá el sello.' : 'Arrastra sobre la página para dibujar dónde irá el sello.',
       alPintar: () => { pintarSello(); refrescar(); },
     });
     const capa = visor.capa;
@@ -484,7 +487,7 @@ export default {
       bloqueVisible.hidden = !visible;
       bloqueTexto.hidden = !visible;
       ayudaModo.textContent = visible
-        ? 'Un recuadro en la página con tu nombre y la fecha. Dibújalo arrastrando sobre la página.'
+        ? `Un recuadro en la página con tu nombre y la fecha. ${tactil ? 'Toca la página donde quieras ponerlo.' : 'Dibújalo arrastrando sobre la página.'}`
         : 'La firma va dentro del archivo sin ocupar sitio en las páginas. Se ve en el panel de firmas de cualquier lector de PDF.';
     }
 
@@ -522,10 +525,12 @@ export default {
       if (visible) {
         if (st.rect) {
           resumenSello.textContent = st.rect.pagina === visor.pagina
-            ? `Sello en esta página (${st.rect.pagina}). Muévelo, cambia su tamaño desde la esquina o arrastra en otro sitio para dibujar uno nuevo.`
+            ? `Sello en esta página (${st.rect.pagina}). Muévelo, cambia su tamaño desde la esquina o ${tactil ? 'toca en otro sitio para llevarlo allí' : 'arrastra en otro sitio para dibujar uno nuevo'}.`
             : `Sello en la página ${st.rect.pagina}. Ve a esa página para moverlo.`;
         } else {
-          resumenSello.textContent = 'Aún no has dibujado el sello. Arrastra sobre la página o usa uno de los atajos.';
+          resumenSello.textContent = tactil
+            ? 'Aún no has puesto el sello. Toca la página donde quieras ponerlo o usa uno de los atajos.'
+            : 'Aún no has dibujado el sello. Arrastra sobre la página o usa uno de los atajos.';
         }
       }
       avisoEjemplo.hidden = !(visible && st.rect?.ejemplo);
@@ -533,7 +538,7 @@ export default {
       let motivo = '';
       if (archivo && !identidad) motivo = 'Abre antes el archivo de tu certificado.';
       else if (archivo && !certificadoVigente()) motivo = 'Este certificado no está vigente: no se puede firmar con él.';
-      else if (visible && !st.rect) motivo = 'Dibuja antes dónde irá el sello.';
+      else if (visible && !st.rect) motivo = tactil ? 'Toca antes la página donde irá el sello.' : 'Dibuja antes dónde irá el sello.';
       pista.textContent = firmando || d.protegido || (!archivo && movil) ? '' : motivo;
       pista.hidden = !pista.textContent;
       boton.disabled = firmando || d.protegido || (visible && !st.rect) || (archivo ? !certificadoVigente() : movil);

@@ -8,6 +8,7 @@ import { vacio, avisosDoc, mostrarResultado } from '../mesa.js';
 import {
   h, icono, plural, formatoBytes, cabecera, seccion, estado, ocupado, anunciar,
 } from '../util.js';
+import { esTactil } from '../tactil.js';
 
 let memoria = null; // { version, items: [{ orig, giro, quitada }] }
 
@@ -85,7 +86,9 @@ export default {
 
     for (const it of st.items) rejilla.append(crearElemento(it));
     escenario.append(
-      h('p', { class: 'caption-5 organizar-ayuda' }, 'Arrastra las páginas para cambiar el orden. Con el teclado: selecciona una, pulsa Espacio, muévela con las flechas y vuelve a pulsar Espacio.'),
+      h('p', { class: 'caption-5 organizar-ayuda' }, esTactil()
+        ? 'Para cambiar el orden, arrastra cada página por su asa, el botón de los puntos.'
+        : 'Arrastra las páginas para cambiar el orden. Con el teclado: selecciona una, pulsa Espacio, muévela con las flechas y vuelve a pulsar Espacio.'),
       rejilla);
 
     const resumenEl = h('p', { class: 'body-6' });

@@ -9,6 +9,7 @@ import { mostrarResultado } from '../mesa.js';
 import {
   h, icono, uid, plural, formatoBytes, nombreBase, cabecera, seccion, nota, estado, ocupado, anunciar,
 } from '../util.js';
+import { esTactil } from '../tactil.js';
 
 // Archivos añadidos en esta herramienta. Sobreviven si cambias de herramienta y vuelves.
 let extras = [];
@@ -50,7 +51,9 @@ export default {
     const entradaArchivos = h('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true, onchange: () => { anadir([...entradaArchivos.files]); entradaArchivos.value = ''; } });
     const contenedor = h('ol', { class: 'archivos', 'aria-label': 'Documentos que se van a unir, en orden' });
     const botonAnadir = h('button', { class: 'archivo-anadir', type: 'button', onclick: () => entradaArchivos.click() }, icono('i-mas'), 'Añadir PDF');
-    const zona = h('div', { class: 'archivos-zona' }, contenedor, h('div', { class: 'archivos-pie' }, botonAnadir, h('p', { class: 'caption-5' }, 'También puedes soltar los archivos aquí. Arrastra por el asa para cambiar el orden.')), entradaArchivos);
+    const zona = h('div', { class: 'archivos-zona' }, contenedor, h('div', { class: 'archivos-pie' }, botonAnadir, h('p', { class: 'caption-5' }, esTactil()
+      ? 'Para cambiar el orden, arrastra por el asa o usa las flechas.'
+      : 'También puedes soltar los archivos aquí. Arrastra por el asa para cambiar el orden.')), entradaArchivos);
     escenario.append(zona);
 
     const resumenEl = h('p', { class: 'body-4' });
