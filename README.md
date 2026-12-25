@@ -1,6 +1,6 @@
 # Rúbrica
 
-Firma y ordena tus PDF sin que salgan de tu ordenador: firma con DNIe o certificado mediante AutoFirma, rúbrica manuscrita, unir, extraer, organizar, marca de agua y numeración, y revisión de datos. Todo ocurre en el navegador.
+Firma y ordena tus PDF sin que salgan de tu ordenador: firma con certificado (con AutoFirma, o con el archivo .p12 en el propio navegador, también en el móvil), rúbrica manuscrita, unir, extraer, organizar, marca de agua y numeración, y revisión de datos. Todo ocurre en el navegador.
 
 **Abrir la web:** https://marctrullenmol-alt.github.io/Rubrica/
 
