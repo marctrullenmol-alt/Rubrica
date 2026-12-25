@@ -1,15 +1,19 @@
-// Firmar con certificado: AutoFirma firma el PDF en tu ordenador (PAdES).
-// Rúbrica solo le pasa el documento y las opciones por la conexión local 127.0.0.1.
+// Firmar con certificado, de dos maneras (las dos dan una firma PAdES):
+// - Con AutoFirma, que firma en tu ordenador con el DNIe o un certificado instalado. Rúbrica le pasa el documento por 127.0.0.1.
+// - Con el archivo del certificado (.p12 o .pfx), que se abre y firma aquí, en el navegador. Sirve también en el móvil.
 
 import * as documento from '../documento.js';
-import { cargarAutoScript, rectAPagina, tipoDeArchivo } from '../motor.js';
+import { cargarAutoScript, cargarMotor, cargarEditable, rectAPagina, tipoDeArchivo } from '../motor.js';
 import { listarFirmas, firmaAJpegBase64 } from '../firmas.js';
 import { crearVisor } from '../visor.js';
 import { crearCaja } from '../colocar.js';
 import { vacio, mostrarResultado } from '../mesa.js';
 import {
-  h, plural, formatoBytes, bytesABase64, base64ABytes, cabecera, seccion, segmentado, deslizador, nota, estado, ocupado, campo, anunciar,
+  h, icono, plural, formatoBytes, bytesABase64, base64ABytes, dataUrlABytes, cabecera, seccion, segmentado, deslizador, nota, estado, ocupado, campo, anunciar,
 } from '../util.js';
+import { ErrorFirma } from '../firma/asn1.js';
+import { abrirP12 } from '../firma/p12.js';
+import { firmarPdf, revisarFirma, rellenarTexto, formatearFecha } from '../firma/pades.js';
 
 export const DESCARGA_AUTOFIRMA = 'https://firmaelectronica.gob.es/descargas';
 
@@ -18,6 +22,7 @@ const ALGORITMOS = [
   ['SHA384withRSA', 'SHA-384'],
   ['SHA512withRSA', 'SHA-512, si tu certificado lo admite'],
 ];
+const RESUMEN = { SHA256withRSA: 'SHA-256', SHA384withRSA: 'SHA-384', SHA512withRSA: 'SHA-512' };
 
 const FICHAS = [
   ['$$SUBJECTCN$$', 'Titular'],
@@ -29,14 +34,18 @@ const FICHAS = [
 
 const TEXTO_INICIAL = 'Firmado por $$SUBJECTCN$$\nel $$SIGNDATE=dd/MM/yyyy$$';
 
+const esMovil = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 const ajustes = {
+  via: esMovil() ? 'archivo' : 'autofirma',
   modo: 'visible', motivo: '', lugar: '', contacto: '', texto: TEXTO_INICIAL, tamano: 8, algoritmo: 'SHA256withRSA', rubricaId: '',
 };
 let memoria = null; // { version, rect: { pagina, x, y, ancho, alto, g, ejemplo } | null }
 let autoScript = null;
-
-const esMovil = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// El certificado abierto vive solo en la memoria de esta pestaña. Su clave no se puede exportar.
+let identidad = null;
+let nombreArchivoCert = '';
 
 /** AutoFirma lee las opciones como un archivo .properties de Java: escapamos barras, saltos y todo lo que no sea ASCII. */
 export function escaparPropiedad(valor) {
@@ -54,16 +63,9 @@ export function escaparPropiedad(valor) {
   return s;
 }
 
-function formatearFecha(f, patron) {
-  const dos = (n) => String(n).padStart(2, '0');
-  const partes = {
-    yyyy: f.getFullYear(), MM: dos(f.getMonth() + 1), dd: dos(f.getDate()), HH: dos(f.getHours()), mm: dos(f.getMinutes()), ss: dos(f.getSeconds()),
-  };
-  return patron.replace(/yyyy|MM|dd|HH|mm|ss/g, (t) => partes[t]);
-}
-
 function vistaTexto(texto) {
   const hoy = new Date();
+  if (ajustes.via === 'archivo' && identidad) return rellenarTexto(texto, identidad.certificado, hoy);
   return texto
     .replace(/\$\$SUBJECTCN\$\$/g, '[titular del certificado]')
     .replace(/\$\$ISSUERCN\$\$/g, '[entidad emisora]')
@@ -101,12 +103,28 @@ function rectEjemplo(d) {
   return { pagina: 3, x: 64 / g.Wd, y: (g.Hd - 120 - 74) / g.Hd, ancho: 260 / g.Wd, alto: 74 / g.Hd, g, ejemplo: true };
 }
 
-function requisitos() {
+function requisitosAutoFirma() {
   return h('ol', { class: 'requisitos' },
     h('li', {}, h('strong', {}, 'AutoFirma instalada. '), 'Es la aplicación gratuita del Gobierno de España. ',
       h('a', { href: DESCARGA_AUTOFIRMA, target: '_blank', rel: 'noopener noreferrer' }, 'Descárgala aquí'), '.'),
     h('li', {}, h('strong', {}, 'Tu certificado. '), 'El DNI electrónico con su lector, o un certificado como el de la FNMT instalado en tu equipo.'),
-    h('li', {}, h('strong', {}, 'Un ordenador. '), 'Desde el navegador del móvil, AutoFirma no puede firmar.'));
+    h('li', {}, h('strong', {}, 'Un ordenador. '), 'AutoFirma no funciona en el móvil. Allí, firma con el archivo de tu certificado.'));
+}
+
+function requisitosArchivo() {
+  return h('ol', { class: 'requisitos' },
+    h('li', {}, h('strong', {}, 'El archivo de tu certificado. '), 'Un .p12 o .pfx: la copia que se guarda al exportar el certificado desde el navegador o desde el almacén de certificados del equipo.'),
+    h('li', {}, h('strong', {}, 'Su contraseña. '), 'La que pusiste al exportarlo. Se escribe aquí, pero no sale de este navegador.'),
+    h('li', {}, h('strong', {}, 'Cualquier dispositivo. '), 'Funciona en el móvil, la tableta y el ordenador. El DNI electrónico no sirve así, porque su clave no sale de la tarjeta: para el DNIe usa AutoFirma en un ordenador.'));
+}
+
+const fechaLarga = (f) => (f ? f.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : 'sin fecha');
+
+function certificadoVigente() {
+  if (!identidad) return false;
+  const { desde, hasta } = identidad.certificado;
+  const ahora = Date.now();
+  return !(hasta && hasta.getTime() < ahora) && !(desde && desde.getTime() > ahora);
 }
 
 export default {
@@ -115,10 +133,11 @@ export default {
   montar({ escenario, inspector }) {
     const d = documento.doc();
     if (!d) {
-      vacio(escenario, { titulo: 'Abre el PDF que vas a firmar', texto: 'AutoFirma lo firmará con tu certificado aquí mismo, en tu ordenador.' });
+      vacio(escenario, { titulo: 'Abre el PDF que vas a firmar', texto: 'Lo firmarás con AutoFirma o con el archivo de tu certificado, aquí mismo.' });
       inspector.append(h('div', { class: 'insp' },
-        cabecera('Firmar con certificado', 'Firma con tu DNIe o tu certificado digital mediante AutoFirma.'),
-        seccion('Lo que necesitas', requisitos())));
+        cabecera('Firmar con certificado', 'Firma con tu certificado digital. Hay dos maneras: con AutoFirma en un ordenador, o con el archivo de tu certificado en cualquier dispositivo.'),
+        seccion('Con AutoFirma', requisitosAutoFirma()),
+        seccion('Con el archivo de tu certificado', requisitosArchivo())));
       return {};
     }
     if (memoria?.version !== d.version) memoria = { version: d.version, rect: rectEjemplo(d) };
@@ -129,6 +148,7 @@ export default {
     let destruido = false;
     let firmasGuardadas = [];
     let dibujo = null;
+    let archivoCert = null;
 
     /* ---------- escenario */
     const visor = crearVisor(escenario, d, {
@@ -232,7 +252,121 @@ export default {
       caja.el.classList.toggle('con-rubrica', Boolean(f));
     }
 
-    /* ---------- inspector */
+    /* ---------- inspector: cómo firmar */
+    const ayudaVia = h('p', { class: 'body-6' });
+    const selectorVia = segmentado('via-cert', [{ valor: 'autofirma', texto: 'Con AutoFirma' }, { valor: 'archivo', texto: 'Con archivo .p12' }], ajustes.via, (v) => {
+      ajustes.via = v;
+      estado(estadoEl, '');
+      verDescarga(false);
+      mostrarVia();
+      previsualizarTexto();
+      refrescar();
+    }, 'Cómo firmar');
+
+    /* ---------- inspector: el archivo del certificado */
+    const entradaCert = h('input', {
+      type: 'file', accept: '.p12,.pfx,application/x-pkcs12', hidden: true,
+      onchange: () => { archivoCert = entradaCert.files[0] || null; entradaCert.value = ''; estado(estadoCert, ''); pintarArchivo(); if (archivoCert) clave.focus(); },
+    });
+    const botonElegir = h('button', { class: 'boton boton-secundario boton-ancho', type: 'button', onclick: () => entradaCert.click() });
+    const nombreElegido = h('p', { class: 'caption-5 archivo-cert-nombre' });
+    const clave = h('input', {
+      class: 'entrada', type: 'password', autocomplete: 'off', spellcheck: false, name: 'clave-certificado',
+      oninput: () => clave.removeAttribute('aria-invalid'),
+    });
+    const botonAbrir = h('button', { class: 'boton boton-primario boton-ancho', type: 'submit' }, 'Abrir el certificado');
+    const estadoCert = h('p', { class: 'estado', role: 'status' });
+    const formCert = h('form', { class: 'insp-grupo', onsubmit: (e) => { e.preventDefault(); abrirCertificado(); } },
+      h('div', { class: 'campo' }, h('span', { class: 'campo-titulo' }, 'Archivo del certificado'), botonElegir, entradaCert, nombreElegido),
+      campo('Contraseña del archivo', clave),
+      botonAbrir, estadoCert,
+      nota('El archivo y la contraseña no salen de este navegador. El certificado se queda abierto solo mientras no cierres esta pestaña.', { icono: 'i-candado' }));
+    const tarjeta = h('div', { class: 'tarjeta-cert' });
+    const bloqueArchivo = seccion('Tu certificado', formCert, tarjeta);
+
+    function pintarArchivo() {
+      botonElegir.replaceChildren(icono('i-abrir'), archivoCert ? 'Elegir otro archivo' : 'Elegir el archivo .p12 o .pfx');
+      nombreElegido.textContent = archivoCert ? `${archivoCert.name} · ${formatoBytes(archivoCert.size)}` : 'Aún no has elegido ningún archivo.';
+    }
+
+    function pintarCertificado() {
+      formCert.hidden = Boolean(identidad);
+      tarjeta.hidden = !identidad;
+      if (!identidad) { tarjeta.replaceChildren(); return; }
+      const c = identidad.certificado;
+      const ahora = Date.now();
+      const nif = c.sujeto.serialNumber ? c.sujeto.serialNumber.replace(/^IDC[A-Z]{2}-/, '') : '';
+      const avisosCert = [];
+      if (c.hasta && c.hasta.getTime() < ahora) {
+        avisosCert.push(nota(`Este certificado caducó el ${fechaLarga(c.hasta)}. Una firma con él no sería válida: renuévalo y exporta el nuevo.`, { tipo: 'peligro' }));
+      } else if (c.desde && c.desde.getTime() > ahora) {
+        avisosCert.push(nota(`Este certificado aún no vale: empieza a valer el ${fechaLarga(c.desde)}.`, { tipo: 'peligro' }));
+      } else if (c.hasta && c.hasta.getTime() - ahora < 30 * 864e5) {
+        avisosCert.push(nota(`Caduca pronto, el ${fechaLarga(c.hasta)}. Renuévalo a tiempo.`, { tipo: 'aviso' }));
+      }
+      if (c.usoClave && !c.usoClave.firma && !c.usoClave.noRepudio) {
+        avisosCert.push(nota('Este certificado no está pensado para firmar documentos. Puede que no acepten la firma.', { tipo: 'aviso' }));
+      }
+      tarjeta.replaceChildren(
+        h('div', { class: 'tarjeta-cert-cabeza' }, icono('i-certificado'),
+          h('div', {}, h('strong', {}, c.nombre), nif && !c.nombre.includes(nif) ? h('span', {}, nif) : null)),
+        h('dl', { class: 'tarjeta-cert-datos' },
+          h('dt', {}, 'Emitido por'), h('dd', {}, c.nombreEmisor),
+          h('dt', {}, 'Válido hasta'), h('dd', {}, fechaLarga(c.hasta)),
+          h('dt', {}, 'Archivo'), h('dd', {}, nombreArchivoCert)),
+        ...avisosCert,
+        h('button', { class: 'boton-enlace', type: 'button', onclick: () => olvidar() }, 'Usar otro certificado'));
+    }
+
+    async function abrirCertificado() {
+      if (!archivoCert) {
+        estado(estadoCert, 'Elige primero el archivo de tu certificado.', 'error');
+        botonElegir.focus();
+        return;
+      }
+      if (archivoCert.size > 2 * 1024 * 1024) {
+        estado(estadoCert, `«${archivoCert.name}» es demasiado grande para ser un certificado. Elige el archivo .p12 o .pfx.`, 'error');
+        return;
+      }
+      ocupado(botonAbrir, true, 'Abriendo…');
+      estado(estadoCert, '');
+      try {
+        const bytes = new Uint8Array(await archivoCert.arrayBuffer());
+        try {
+          identidad = await abrirP12(bytes, clave.value);
+        } finally {
+          bytes.fill(0);
+        }
+        nombreArchivoCert = archivoCert.name;
+        archivoCert = null;
+        clave.value = '';
+        if (destruido) return;
+        pintarArchivo();
+        pintarCertificado();
+        previsualizarTexto();
+        refrescar();
+        anunciar(`Certificado abierto: ${identidad.certificado.nombre}.`);
+      } catch (e) {
+        if (!(e instanceof ErrorFirma)) console.error(e);
+        estado(estadoCert, e instanceof ErrorFirma ? e.message : 'No he podido abrir este certificado. Comprueba que es un .p12 o .pfx y prueba otra vez.', 'error');
+        if (e?.tipo === 'contrasena') { clave.setAttribute('aria-invalid', 'true'); clave.focus(); clave.select(); }
+      } finally {
+        ocupado(botonAbrir, false);
+      }
+    }
+
+    function olvidar() {
+      identidad = null;
+      nombreArchivoCert = '';
+      pintarArchivo();
+      pintarCertificado();
+      previsualizarTexto();
+      refrescar();
+      anunciar('Certificado cerrado. Puedes abrir otro.');
+      botonElegir.focus();
+    }
+
+    /* ---------- inspector: sello y datos */
     const ficha = (texto, fn) => h('button', { class: 'ficha', type: 'button', onclick: fn }, texto);
     const ayudaModo = h('p', { class: 'body-6' });
     const resumenSello = h('p', { class: 'caption-5 resumen-sello' });
@@ -242,8 +376,8 @@ export default {
       h('div', { class: 'fichas' }, ficha('Abajo a la derecha', () => esquina('der')), ficha('Abajo a la izquierda', () => esquina('izq'))),
       resumenSello, avisoEjemplo, avisoGiro);
 
-    const entrada = (clave, props = {}) => {
-      const el = h('input', { class: 'entrada', type: 'text', value: ajustes[clave], maxLength: 120, ...props, oninput: () => { ajustes[clave] = el.value; actualizarParametros(); } });
+    const entrada = (clave2, props = {}) => {
+      const el = h('input', { class: 'entrada', type: 'text', value: ajustes[clave2], maxLength: 120, ...props, oninput: () => { ajustes[clave2] = el.value; actualizarParametros(); } });
       return el;
     };
     const area = h('textarea', { class: 'area', rows: 3, value: ajustes.texto, spellcheck: false, oninput: () => { ajustes.texto = area.value; previsualizarTexto(); actualizarParametros(); } });
@@ -260,39 +394,56 @@ export default {
     }
     const tamano = deslizador('Tamaño de la letra', { min: 5, max: 16, valor: ajustes.tamano, formato: (v) => `${v} pt` }, (v) => { ajustes.tamano = v; previsualizarTexto(); actualizarParametros(); });
     const selRubrica = h('select', { class: 'selector', onchange: () => { ajustes.rubricaId = selRubrica.value; previsualizarTexto(); actualizarParametros(); } });
-    const campoRubrica = h('div', { hidden: true }, campo('Tu rúbrica dentro del sello', selRubrica, 'AutoFirma la dibuja junto al texto. Si tu versión no la admite, el sello saldrá solo con texto.'));
+    const campoRubricaEl = campo('Tu rúbrica dentro del sello', selRubrica, ' ');
+    const ayudaRubrica = campoRubricaEl.querySelector('small');
+    const campoRubrica = h('div', { hidden: true }, campoRubricaEl);
     const sinRubrica = h('p', { class: 'caption-5' }, 'Si guardas tu firma manuscrita en ', h('a', { href: '#/mesa/rubricar' }, 'Rubricar'), ', podrás añadirla al sello.');
+    const campoTexto = campo('Texto', area, ' ');
+    const ayudaTexto = campoTexto.querySelector('small');
     const bloqueTexto = seccion('Texto del sello',
-      campo('Texto', area, 'Los huecos entre $$ los rellena AutoFirma con los datos de tu certificado.'),
+      campoTexto,
       h('div', { class: 'fichas', role: 'group', 'aria-label': 'Insertar un dato del certificado' }, FICHAS.map(([token, texto]) => ficha(`+ ${texto}`, () => insertar(token)))),
       tamano, campoRubrica, sinRubrica);
 
     const selAlgoritmo = h('select', { class: 'selector', onchange: () => { ajustes.algoritmo = selAlgoritmo.value; actualizarParametros(); } },
       ALGORITMOS.map(([v, t]) => h('option', { value: v, selected: v === ajustes.algoritmo }, t)));
     const preParametros = h('pre', { class: 'coordenadas' });
+    const bloqueParametros = h('div', { class: 'insp-grupo' }, h('p', { class: 'caption-3' }, 'Lo que Rúbrica pasa a AutoFirma'), preParametros);
+    const detallesRequisitos = h('details', { class: 'insp-detalles' }, h('summary', {}, 'Lo que necesitas para firmar'), h('div'));
 
+    /* ---------- inspector: pie */
     const estadoEl = h('p', { class: 'estado', role: 'status' });
+    const pista = h('p', { class: 'caption-5 pista-firma' });
     const boton = h('button', { class: 'boton boton-primario boton-lg boton-ancho', type: 'button', onclick: () => firmar() }, 'Firmar con AutoFirma');
     const estadoProbar = h('p', { class: 'estado', role: 'status' });
     const botonProbar = h('button', { class: 'boton-enlace', type: 'button', onclick: () => comprobar() }, 'Comprobar que AutoFirma responde');
+    const filaProbar = h('div', { class: 'insp-fila insp-fila-enlaces' }, botonProbar);
     // Solo aparece cuando AutoFirma no contesta: es justo cuando hace falta.
     const enlaceDescarga = h('a', { class: 'boton boton-secundario boton-ancho', href: DESCARGA_AUTOFIRMA, target: '_blank', rel: 'noopener noreferrer', title: DESCARGA_AUTOFIRMA, hidden: true }, 'Descargar AutoFirma');
     const verDescarga = (si) => { enlaceDescarga.hidden = !si; };
 
-    const avisos = [];
-    if (movil) {
-      avisos.push(nota('Para firmar con certificado necesitas AutoFirma en un ordenador con Windows, macOS o Linux. Desde el móvil puedes preparar el documento y rubricarlo, y firmarlo después en el ordenador.', { tipo: 'aviso' }));
-    }
+    /* ---------- avisos del documento */
+    const avisoMovil = h('div', { hidden: true }, nota('AutoFirma solo funciona en un ordenador con Windows, macOS o Linux. En el móvil, elige «Con archivo .p12» y firma con el archivo de tu certificado.', { tipo: 'aviso' }));
+    const avisosDoc = [];
+    let avisoFirmasAutoFirma = null;
+    let avisoFirmasArchivo = null;
     if (d.protegido) {
-      avisos.push(nota([h('strong', {}, 'Este PDF está protegido. '), 'Guarda antes una copia sin protección: ábrelo en tu lector, elige Imprimir y luego Guardar como PDF.'], { tipo: 'peligro', icono: 'i-candado' }));
+      avisosDoc.push(nota([h('strong', {}, 'Este PDF está protegido. '), 'Guarda antes una copia sin protección: ábrelo en tu lector, elige Imprimir y luego Guardar como PDF.'], { tipo: 'peligro', icono: 'i-candado' }));
     } else if (d.firmas) {
-      avisos.push(nota(`Ya lleva ${plural(d.firmas, 'firma', 'firmas')} con certificado. Tu firma se añadirá sin invalidar ${d.firmas === 1 ? 'la anterior' : 'las anteriores'}.`, { icono: 'i-certificado' }));
+      const cuantas = plural(d.firmas, 'firma', 'firmas');
+      avisoFirmasAutoFirma = h('div', {}, nota(`Ya lleva ${cuantas} con certificado. Tu firma se añadirá sin invalidar ${d.firmas === 1 ? 'la anterior' : 'las anteriores'}.`, { icono: 'i-certificado' }));
+      avisoFirmasArchivo = h('div', {}, nota([h('strong', {}, `Ya lleva ${cuantas} con certificado. `),
+        `Con el archivo .p12 no puedo añadir otra sin invalidar ${d.firmas === 1 ? 'la que tiene' : 'las que tiene'}. Fírmalo con AutoFirma en un ordenador: AutoFirma sí añade firmas.`], { tipo: 'peligro' }));
+      avisosDoc.push(avisoFirmasAutoFirma, avisoFirmasArchivo);
     }
 
     inspector.append(
       h('div', { class: 'insp' },
-        cabecera('Firmar con certificado', 'AutoFirma firma con tu DNIe o tu certificado digital, aquí en tu ordenador. Tu PIN se escribe en AutoFirma, nunca en esta página.'),
-        ...avisos,
+        cabecera('Firmar con certificado', 'Firma el PDF con tu certificado digital, en el formato PAdES que usan AutoFirma y las administraciones.'),
+        seccion('Cómo firmar', selectorVia, ayudaVia),
+        avisoMovil,
+        ...avisosDoc,
+        bloqueArchivo,
         seccion('Cómo se verá',
           segmentado('modo-cert', [{ valor: 'visible', texto: 'Visible en la página' }, { valor: 'invisible', texto: 'Invisible' }], ajustes.modo, (v) => {
             ajustes.modo = v;
@@ -309,13 +460,30 @@ export default {
         h('details', { class: 'insp-detalles' },
           h('summary', {}, 'Opciones avanzadas'),
           campo('Algoritmo de firma', selAlgoritmo),
-          h('p', { class: 'caption-3' }, 'Lo que Rúbrica pasa a AutoFirma'),
-          preParametros),
-        h('details', { class: 'insp-detalles' }, h('summary', {}, 'Lo que necesitas para firmar'), requisitos())),
+          bloqueParametros),
+        detallesRequisitos),
       h('div', { class: 'insp-pie' },
-        estadoEl, enlaceDescarga, boton,
-        h('div', { class: 'insp-fila insp-fila-enlaces' }, botonProbar),
+        estadoEl, enlaceDescarga, pista, boton,
+        filaProbar,
         estadoProbar));
+
+    function mostrarVia() {
+      const archivo = ajustes.via === 'archivo';
+      ayudaVia.textContent = archivo
+        ? 'Abres aquí el archivo de tu certificado y la firma se hace en este navegador. Ni el archivo ni la contraseña salen de él. Sirve también en el móvil.'
+        : 'AutoFirma firma con tu DNIe o con el certificado instalado en tu ordenador. Tu PIN se escribe en AutoFirma, nunca en esta página.';
+      bloqueArchivo.hidden = !archivo;
+      avisoMovil.hidden = !(movil && !archivo);
+      if (avisoFirmasAutoFirma) avisoFirmasAutoFirma.hidden = archivo;
+      if (avisoFirmasArchivo) avisoFirmasArchivo.hidden = !archivo;
+      bloqueParametros.hidden = archivo;
+      filaProbar.hidden = archivo;
+      estadoProbar.hidden = archivo;
+      detallesRequisitos.lastChild.replaceWith(archivo ? requisitosArchivo() : requisitosAutoFirma());
+      ayudaTexto.textContent = archivo ? 'Los huecos entre $$ se rellenan con los datos de tu certificado.' : 'Los huecos entre $$ los rellena AutoFirma con los datos de tu certificado.';
+      ayudaRubrica.textContent = archivo ? 'Se dibuja a la izquierda del texto.' : 'AutoFirma la dibuja junto al texto. Si tu versión no la admite, el sello saldrá solo con texto.';
+      if (!firmando) boton.textContent = archivo ? 'Firmar con tu certificado' : 'Firmar con AutoFirma';
+    }
 
     function mostrarModo() {
       const visible = ajustes.modo === 'visible';
@@ -356,6 +524,7 @@ export default {
 
     function refrescar() {
       const visible = ajustes.modo === 'visible';
+      const archivo = ajustes.via === 'archivo';
       if (visible) {
         if (st.rect) {
           resumenSello.textContent = st.rect.pagina === visor.pagina
@@ -366,14 +535,82 @@ export default {
         }
       }
       avisoEjemplo.hidden = !(visible && st.rect?.ejemplo);
-      avisoGiro.hidden = !(visible && st.rect?.g && st.rect.g.R !== 0);
-      boton.disabled = firmando || movil || d.protegido || (visible && !st.rect);
+      avisoGiro.hidden = !(visible && !archivo && st.rect?.g && st.rect.g.R !== 0);
+      let motivo = '';
+      if (archivo && !identidad) motivo = 'Abre antes el archivo de tu certificado.';
+      else if (archivo && !certificadoVigente()) motivo = 'Este certificado no está vigente: no se puede firmar con él.';
+      else if (visible && !st.rect) motivo = 'Dibuja antes dónde irá el sello.';
+      pista.textContent = firmando || d.protegido || (archivo && d.firmas) || (!archivo && movil) ? '' : motivo;
+      pista.hidden = !pista.textContent;
+      boton.disabled = firmando || d.protegido || (visible && !st.rect) || (archivo ? !certificadoVigente() || d.firmas > 0 : movil);
       botonProbar.disabled = firmando || movil;
       actualizarParametros();
     }
 
-    async function firmar() {
+    function terminarConError(texto, clase = 'error', descarga = false) {
+      firmando = false;
+      estado(estadoEl, texto, clase);
+      verDescarga(descarga);
+      ocupado(boton, false);
+      refrescar();
+    }
+
+    async function exito(bytes) {
+      const pagina = st.rect?.pagina;
+      const visible = ajustes.modo === 'visible';
+      firmando = false;
+      await documento.reemplazar(bytes, 'firmado', 'firmar con certificado');
+      const nd = documento.doc();
+      mostrarResultado({
+        tipo: 'pdf', bytes: nd.bytes, nombre: nd.nombre, desde: 'certificado', firmado: true,
+        titulo: 'Documento firmado', detalle: `${visible ? `Firma visible en la página ${pagina}` : 'Firma invisible'} · ${formatoBytes(nd.tamano)}`,
+      });
+    }
+
+    function firmar() {
       if (firmando) return;
+      if (ajustes.via === 'archivo') firmarConArchivo();
+      else firmarConAutoFirma();
+    }
+
+    async function firmarConArchivo() {
+      if (!identidad) return;
+      firmando = true;
+      ocupado(boton, true, 'Firmando…');
+      estado(estadoEl, '');
+      refrescar();
+      try {
+        const { PDFLib } = await cargarMotor();
+        const docLib = await cargarEditable(d.bytes);
+        let visible = null;
+        if (ajustes.modo === 'visible' && st.rect?.g) {
+          const f = firmasGuardadas.find((x) => x.id === ajustes.rubricaId);
+          visible = {
+            pagina: st.rect.pagina,
+            rect: rectAPagina(st.rect.g, st.rect),
+            giro: st.rect.g.R,
+            texto: ajustes.texto,
+            tamano: ajustes.tamano,
+            imagenPng: f ? dataUrlABytes(f.dataUrl) : null,
+          };
+        }
+        const bytes = await firmarPdf(PDFLib, docLib, identidad, {
+          hash: RESUMEN[ajustes.algoritmo] || 'SHA-256',
+          motivo: ajustes.motivo.trim(), lugar: ajustes.lugar.trim(), contacto: ajustes.contacto.trim(),
+          visible,
+        });
+        if (!revisarFirma(bytes)) throw new ErrorFirma('pdf', 'La firma no ha salido bien. El documento no ha cambiado.');
+        await exito(bytes);
+      } catch (e) {
+        if (!(e instanceof ErrorFirma) && !e?.tipo) console.error(e);
+        const texto = e instanceof ErrorFirma || e?.tipo
+          ? `${e.message}${/no ha cambiado/.test(e.message) ? '' : ' El documento no ha cambiado.'}`
+          : 'Algo ha fallado al firmar. Recarga la página y prueba otra vez. El documento no ha cambiado.';
+        terminarConError(texto);
+      }
+    }
+
+    async function firmarConAutoFirma() {
       firmando = true;
       verDescarga(false);
       ocupado(boton, true, 'Esperando a AutoFirma…');
@@ -391,28 +628,15 @@ export default {
         });
         const bytes = base64ABytes(String(firmaB64 || ''));
         if (tipoDeArchivo(bytes) !== 'pdf') throw { tipo: 'respuesta' };
-        const pagina = st.rect?.pagina;
-        const visible = ajustes.modo === 'visible';
-        firmando = false;
-        await documento.reemplazar(bytes, 'firmado', 'firmar con certificado');
-        const nd = documento.doc();
-        mostrarResultado({
-          tipo: 'pdf', bytes: nd.bytes, nombre: nd.nombre, desde: 'certificado', firmado: true,
-          titulo: 'Documento firmado', detalle: `${visible ? `Firma visible en la página ${pagina}` : 'Firma invisible'} · ${formatoBytes(nd.tamano)}`,
-        });
+        await exito(bytes);
       } catch (e) {
-        firmando = false;
-        let m;
         if (e instanceof Error && e.tipo !== 'motor') {
           console.error(e);
-          m = { texto: e.tipo ? e.message : 'Algo ha fallado al preparar la firma. Recarga la página y prueba otra vez. El documento no ha cambiado.', clase: 'error' };
+          terminarConError(e.tipo ? e.message : 'Algo ha fallado al preparar la firma. Recarga la página y prueba otra vez. El documento no ha cambiado.');
         } else {
-          m = traducirAutoFirma(e);
+          const m = traducirAutoFirma(e);
+          terminarConError(m.texto, m.clase, Boolean(m.descarga));
         }
-        estado(estadoEl, m.texto, m.clase);
-        verDescarga(Boolean(m.descarga));
-        ocupado(boton, false);
-        refrescar();
       }
     }
 
@@ -446,6 +670,9 @@ export default {
       actualizarParametros();
     }).catch(() => { /* sin almacén: el sello va solo con texto */ });
 
+    pintarArchivo();
+    pintarCertificado();
+    mostrarVia();
     mostrarModo();
     refrescar();
     return {

@@ -8,7 +8,7 @@ import {
 } from '../util.js';
 
 const ACCIONES = [
-  { id: 'certificado', icono: 'i-certificado', titulo: 'Firmar con certificado', texto: 'Con tu DNIe o tu certificado, mediante AutoFirma' },
+  { id: 'certificado', icono: 'i-certificado', titulo: 'Firmar con certificado', texto: 'Con AutoFirma o con el archivo de tu certificado' },
   { id: 'rubricar', icono: 'i-pluma', titulo: 'Rubricar', texto: 'Estampa tu firma manuscrita en una o en todas las hojas' },
   { id: 'unir', icono: 'i-unir', titulo: 'Unir', texto: 'Júntalo con otros PDF en el orden que quieras' },
   { id: 'extraer', icono: 'i-extraer', titulo: 'Extraer páginas', texto: 'Saca unas páginas, o una por archivo' },
