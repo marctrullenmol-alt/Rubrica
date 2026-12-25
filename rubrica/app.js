@@ -12,6 +12,7 @@ import { crearEjemplo } from './js/ejemplo.js';
 import {
   $, $$, h, icono, anunciar, movimientoReducido,
 } from './js/util.js';
+import { esTactil, esTelefono } from './js/tactil.js';
 
 const TITULO = document.title;
 const portadaEl = $('#portada-app');
@@ -64,6 +65,14 @@ function iniciarTema() {
       aplicarTema(t);
     });
   }
+}
+
+/* ---------------------------------------------------------- textos para pantallas táctiles */
+
+// En el móvil no se sueltan archivos sobre la página, y el equipo no es un ordenador.
+function adaptarTextos() {
+  if (esTactil()) for (const el of $$('[data-texto-tactil]')) el.textContent = el.dataset.textoTactil;
+  if (esTelefono()) for (const el of $$('[data-texto-movil]')) el.textContent = el.dataset.textoMovil;
 }
 
 /* ---------------------------------------------------------- rutas */
@@ -261,6 +270,7 @@ function iniciarEnlaces() {
 /* ---------------------------------------------------------- arranque */
 
 function arrancar() {
+  adaptarTextos();
   iniciarTema();
   iniciarRegistro();
   iniciarFondo();

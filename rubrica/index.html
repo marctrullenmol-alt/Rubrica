@@ -21,7 +21,7 @@
   <meta property="og:url" content="https://marctrullenmol-alt.github.io/Rubrica/">
   <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
   <script src="js/tema-inicial.js?v=1"></script>
   <script src="js/sin-servidor.js?v=1" defer></script>
 </head>
@@ -91,7 +91,7 @@
           <video class="portada-video" data-video muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
         </div>
         <div class="portada-texto">
-          <h1 id="portada-titulo" class="heading-1 portada-h1">Firma y ordena tus PDF<br> sin que salgan de tu ordenador</h1>
+          <h1 id="portada-titulo" class="heading-1 portada-h1">Firma y ordena tus PDF<br> sin que salgan <span class="sin-corte">de tu <span data-texto-movil="móvil">ordenador</span></span></h1>
           <p class="body-lead portada-entradilla">Rúbrica firma con tu DNIe a través de AutoFirma o con el archivo de tu certificado, también en el móvil. Estampa tu firma manuscrita y une, separa, gira, numera o revisa documentos. Todo ocurre en este navegador.</p>
           <div class="portada-acciones">
             <button class="boton boton-primario boton-lg" type="button" data-abrir>
@@ -321,7 +321,7 @@
       <section class="cierre" aria-labelledby="cierre-titulo">
         <div class="cierre-hoja" data-zona-soltar>
           <svg class="cierre-trazo" aria-hidden="true"><use href="#i-rubrica"/></svg>
-          <h2 id="cierre-titulo" class="heading-3">Suelta aquí el PDF que tienes pendiente</h2>
+          <h2 id="cierre-titulo" class="heading-3"><span data-texto-tactil="Abre aquí">Suelta aquí</span> el PDF que tienes pendiente</h2>
           <p class="body-3">Sin cuentas. Sin subidas. Sin esperas.</p>
           <button class="boton boton-primario boton-lg" type="button" data-abrir>
             <svg aria-hidden="true"><use href="#i-abrir"/></svg>
@@ -418,6 +418,6 @@
   </dialog>
   <p class="sr-only" aria-live="polite" data-anuncio></p>
 
-  <script type="module" src="app.js?v=1"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

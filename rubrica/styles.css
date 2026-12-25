@@ -304,6 +304,7 @@ ol, ul { padding: 0; list-style: none; }
   display: grid; gap: var(--s-300); justify-items: start;
 }
 .portada-h1 { max-width: 680px; }
+.sin-corte { white-space: nowrap; }
 .portada-entradilla { max-width: 34em; }
 .portada-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-200) var(--s-300); margin-top: var(--s-75); }
 .portada-nota { margin-top: calc(-1 * var(--s-100)); }
@@ -1055,14 +1056,15 @@ body.arrastrando-algo, body.arrastrando-algo * { cursor: grabbing !important; us
     grid-template-areas: 'barra' 'carril' 'escenario' 'inspector';
   }
   .mesa-barra { position: sticky; top: 0; z-index: 10; flex-wrap: wrap; padding: var(--s-75) var(--s-200); gap: var(--s-100); }
-  .expediente { order: 5; flex-basis: 100%; }
   .mesa-acciones .boton span { display: none; }
-  .carril { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--linea); padding: var(--s-75); gap: var(--s-50); }
+  .carril { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--linea); padding: var(--s-75); gap: var(--s-50); scrollbar-width: thin; }
   .carril-item { flex: none; flex-direction: row; font-size: 13px; padding: var(--s-75) var(--s-100); }
   .carril-item[aria-current='page']::before { display: none; }
   .escenario { min-height: 62svh; overflow: visible; }
   .inspector { border-left: 0; border-top: 1px solid var(--linea); overflow: visible; }
-  .insp-pie { position: static; }
+  /* El botón de la herramienta se queda abajo, a mano, mientras recorres sus opciones. */
+  .insp-pie { z-index: 4; gap: var(--s-75); padding: var(--s-100) var(--s-200) var(--s-200); box-shadow: 0 -12px 24px -18px rgba(14, 16, 24, 0.5); }
+  .insp-pie > .estado:empty { position: absolute; min-height: 0; }
   .firmar-modo { grid-template-columns: 1fr; }
   .firmar-ilustracion { max-width: 240px; }
   .pasos-lista { grid-template-columns: 1fr; gap: var(--s-300); }
@@ -1091,9 +1093,36 @@ body.arrastrando-algo, body.arrastrando-algo * { cursor: grabbing !important; us
   .archivo-botones { grid-column: 2 / -1; }
   .ficha-doc .ficha-tabla { grid-template-columns: 1fr; }
   .ficha-doc .ficha-tabla dt { border-bottom: 0; padding-bottom: 0; }
+  /* En el móvil, menos aire entre secciones: los huecos de escritorio parecen páginas vacías. */
+  .herramientas { padding: var(--s-600) 0 var(--s-700); }
+  .por-dentro, .preguntas { padding: var(--s-700) 0; }
+  .pasos { padding: var(--s-600) 0 var(--s-700); }
+}
+@media (max-width: 560px) {
+  /* Cabecera de la mesa en dos filas: la marca y los botones arriba, el documento debajo. */
+  .expediente { order: 5; flex-basis: 100%; }
+  .mesa-acciones { margin-left: auto; }
+  .marca-compacta { padding-right: 0; border-right: 0; }
 }
 @media (max-height: 560px) and (min-width: 721px) {
   .portada-registro { display: none; }
+}
+
+/* ---------------------------------------------------------- pantallas táctiles */
+@media (pointer: coarse) {
+  /* Dianas de 44 px para el dedo. */
+  .ficha { min-height: 44px; padding-inline: var(--s-200); }
+  .segmentado span { min-height: 40px; }
+  .visor-pagina input { min-height: 40px; }
+  /* Organizar: el asa y el número arriba, los tres botones debajo. */
+  .miniaturas-ordenables .miniatura-pie { gap: 0; }
+  .miniaturas-ordenables .miniatura-pie::before { content: ''; order: 2; flex-basis: 100%; }
+  .miniaturas-ordenables .miniatura-num { order: 1; }
+  .miniaturas-ordenables .miniatura-boton { order: 3; }
+}
+@media (hover: none) and (pointer: coarse) {
+  /* Sin ratón no se sueltan archivos sobre la página. */
+  .portada-nota { display: none; }
 }
 
 /* ---------------------------------------------------------- movimiento reducido */
