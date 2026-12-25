@@ -425,16 +425,12 @@ export default {
     /* ---------- avisos del documento */
     const avisoMovil = h('div', { hidden: true }, nota('AutoFirma solo funciona en un ordenador con Windows, macOS o Linux. En el móvil, elige «Con archivo .p12» y firma con el archivo de tu certificado.', { tipo: 'aviso' }));
     const avisosDoc = [];
-    let avisoFirmasAutoFirma = null;
-    let avisoFirmasArchivo = null;
     if (d.protegido) {
       avisosDoc.push(nota([h('strong', {}, 'Este PDF está protegido. '), 'Guarda antes una copia sin protección: ábrelo en tu lector, elige Imprimir y luego Guardar como PDF.'], { tipo: 'peligro', icono: 'i-candado' }));
     } else if (d.firmas) {
+      // Las dos maneras añaden la firma al final del archivo, sin tocar lo que ya estaba firmado.
       const cuantas = plural(d.firmas, 'firma', 'firmas');
-      avisoFirmasAutoFirma = h('div', {}, nota(`Ya lleva ${cuantas} con certificado. Tu firma se añadirá sin invalidar ${d.firmas === 1 ? 'la anterior' : 'las anteriores'}.`, { icono: 'i-certificado' }));
-      avisoFirmasArchivo = h('div', {}, nota([h('strong', {}, `Ya lleva ${cuantas} con certificado. `),
-        `Con el archivo .p12 no puedo añadir otra sin invalidar ${d.firmas === 1 ? 'la que tiene' : 'las que tiene'}. Fírmalo con AutoFirma en un ordenador: AutoFirma sí añade firmas.`], { tipo: 'peligro' }));
-      avisosDoc.push(avisoFirmasAutoFirma, avisoFirmasArchivo);
+      avisosDoc.push(nota(`Ya lleva ${cuantas} con certificado. Tu firma se añadirá sin invalidar ${d.firmas === 1 ? 'la anterior' : 'las anteriores'}.`, { icono: 'i-certificado' }));
     }
 
     inspector.append(
@@ -474,8 +470,6 @@ export default {
         : 'AutoFirma firma con tu DNIe o con el certificado instalado en tu ordenador. Tu PIN se escribe en AutoFirma, nunca en esta página.';
       bloqueArchivo.hidden = !archivo;
       avisoMovil.hidden = !(movil && !archivo);
-      if (avisoFirmasAutoFirma) avisoFirmasAutoFirma.hidden = archivo;
-      if (avisoFirmasArchivo) avisoFirmasArchivo.hidden = !archivo;
       bloqueParametros.hidden = archivo;
       filaProbar.hidden = archivo;
       estadoProbar.hidden = archivo;
@@ -540,9 +534,9 @@ export default {
       if (archivo && !identidad) motivo = 'Abre antes el archivo de tu certificado.';
       else if (archivo && !certificadoVigente()) motivo = 'Este certificado no está vigente: no se puede firmar con él.';
       else if (visible && !st.rect) motivo = 'Dibuja antes dónde irá el sello.';
-      pista.textContent = firmando || d.protegido || (archivo && d.firmas) || (!archivo && movil) ? '' : motivo;
+      pista.textContent = firmando || d.protegido || (!archivo && movil) ? '' : motivo;
       pista.hidden = !pista.textContent;
-      boton.disabled = firmando || d.protegido || (visible && !st.rect) || (archivo ? !certificadoVigente() || d.firmas > 0 : movil);
+      boton.disabled = firmando || d.protegido || (visible && !st.rect) || (archivo ? !certificadoVigente() : movil);
       botonProbar.disabled = firmando || movil;
       actualizarParametros();
     }
@@ -594,12 +588,12 @@ export default {
             imagenPng: f ? dataUrlABytes(f.dataUrl) : null,
           };
         }
-        const bytes = await firmarPdf(PDFLib, docLib, identidad, {
+        const bytes = await firmarPdf(PDFLib, d.bytes, identidad, {
           hash: RESUMEN[ajustes.algoritmo] || 'SHA-256',
           motivo: ajustes.motivo.trim(), lugar: ajustes.lugar.trim(), contacto: ajustes.contacto.trim(),
-          visible,
+          visible, docLib,
         });
-        if (!revisarFirma(bytes)) throw new ErrorFirma('pdf', 'La firma no ha salido bien. El documento no ha cambiado.');
+        if (!revisarFirma(bytes, d.bytes)) throw new ErrorFirma('pdf', 'La firma no ha salido bien. El documento no ha cambiado.');
         await exito(bytes);
       } catch (e) {
         if (!(e instanceof ErrorFirma) && !e?.tipo) console.error(e);
