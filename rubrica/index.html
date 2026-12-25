@@ -7,21 +7,21 @@
        esta misma web y AutoFirma dentro de tu equipo (127.0.0.1 y el protocolo afirma:). -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' wss://127.0.0.1:* ws://127.0.0.1:* https://127.0.0.1:* http://127.0.0.1:*; frame-src afirma:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Rúbrica · Firma y ordena tus PDF sin subirlos a ningún sitio</title>
-  <meta name="description" content="Firma PDF con tu DNIe o certificado digital mediante AutoFirma, estampa tu firma manuscrita, une, separa, gira, numera y revisa los datos de tus documentos. Todo ocurre en tu navegador: nada se sube a un servidor.">
+  <meta name="description" content="Firma PDF con tu DNIe mediante AutoFirma o con el archivo de tu certificado, también en el móvil. Estampa tu firma manuscrita, une, separa, gira, numera y revisa los datos de tus documentos. Todo ocurre en tu navegador: nada se sube a un servidor.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#eff0ec" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151823" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <!-- Dirección pública en GitHub Pages: si cambia, actualiza og:image y og:url -->
   <meta property="og:title" content="Rúbrica · Firma y ordena tus PDF sin subirlos a ningún sitio">
-  <meta property="og:description" content="Firma con tu DNIe mediante AutoFirma, une, separa y numera PDF. Todo en tu navegador.">
+  <meta property="og:description" content="Firma PDF con tu certificado, también desde el móvil. Une, separa y numera. Todo en tu navegador.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_ES">
   <meta property="og:image" content="https://marctrullenmol-alt.github.io/Rubrica/assets/og-rubrica.jpg">
   <meta property="og:url" content="https://marctrullenmol-alt.github.io/Rubrica/">
   <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script src="js/tema-inicial.js?v=1"></script>
   <script src="js/sin-servidor.js?v=1" defer></script>
 </head>
@@ -92,7 +92,7 @@
         </div>
         <div class="portada-texto">
           <h1 id="portada-titulo" class="heading-1 portada-h1">Firma y ordena tus PDF<br> sin que salgan de tu ordenador</h1>
-          <p class="body-lead portada-entradilla">Rúbrica firma con tu DNIe o tu certificado digital a través de AutoFirma, estampa tu firma manuscrita y une, separa, gira, numera o revisa documentos. Todo ocurre en este navegador.</p>
+          <p class="body-lead portada-entradilla">Rúbrica firma con tu DNIe a través de AutoFirma o con el archivo de tu certificado, también en el móvil. Estampa tu firma manuscrita y une, separa, gira, numera o revisa documentos. Todo ocurre en este navegador.</p>
           <div class="portada-acciones">
             <button class="boton boton-primario boton-lg" type="button" data-abrir>
               <svg aria-hidden="true"><use href="#i-abrir"/></svg>
@@ -133,9 +133,9 @@
                 </svg>
               </div>
               <div>
-                <h4 class="title-1">Con certificado, mediante AutoFirma</h4>
-                <p class="body-3">La firma electrónica oficial. Tu DNIe o tu certificado de la FNMT firman dentro de AutoFirma; Rúbrica solo le entrega el documento y el sitio donde quieres el sello. El PIN se escribe en AutoFirma, nunca aquí.</p>
-                <p class="caption-2 dato">PAdES · visible o invisible · motivo, lugar y texto del sello</p>
+                <h4 class="title-1">Con certificado: AutoFirma o archivo .p12</h4>
+                <p class="body-3">La firma electrónica oficial, de dos maneras. En el ordenador, tu DNIe o tu certificado de la FNMT firman dentro de AutoFirma, y el PIN se escribe allí. En cualquier dispositivo, también el móvil, abres el archivo .p12 o .pfx de tu certificado y firma este navegador, sin enviarlo a ningún sitio.</p>
+                <p class="caption-2 dato">PAdES · visible o invisible · AutoFirma o archivo .p12</p>
                 <a class="enlace-flecha" href="#/mesa/certificado">Firmar con certificado <svg aria-hidden="true"><use href="#i-flecha"/></svg></a>
               </div>
             </div>
@@ -207,10 +207,11 @@
             <g class="diag-caja">
               <rect x="34" y="64" width="258" height="160" rx="8"/>
               <text x="54" y="94" class="diag-titulo">Este navegador</text>
-              <text x="54" y="124" class="diag-dato">PDF.js · lee y dibuja</text>
-              <text x="54" y="148" class="diag-dato">pdf-lib · une, gira, marca</text>
-              <text x="54" y="172" class="diag-dato">Rúbrica · la mesa</text>
-              <text x="54" y="206" class="diag-dato diag-suave">memoria de la pestaña</text>
+              <text x="54" y="118" class="diag-dato">PDF.js · lee y dibuja</text>
+              <text x="54" y="140" class="diag-dato">pdf-lib · une, gira, marca</text>
+              <text x="54" y="162" class="diag-dato">WebCrypto · firma con .p12</text>
+              <text x="54" y="184" class="diag-dato">Rúbrica · la mesa</text>
+              <text x="54" y="210" class="diag-dato diag-suave">memoria de la pestaña</text>
             </g>
             <g class="diag-caja">
               <rect x="356" y="64" width="116" height="160" rx="8"/>
@@ -236,8 +237,8 @@
               <dd class="body-3">HTML, CSS y JavaScript. Tu navegador hace todo el trabajo con PDF.js y pdf-lib, dos bibliotecas libres incluidas en la propia web.</dd>
             </div>
             <div>
-              <dt class="title-2">AutoFirma habla dentro de tu equipo</dt>
-              <dd class="body-3">Para firmar con certificado, la página conversa con AutoFirma por la dirección 127.0.0.1, que no sale de tu ordenador. Tu clave privada no se mueve de tu tarjeta o de tu almacén de certificados.</dd>
+              <dt class="title-2">La firma se hace dentro de tu equipo</dt>
+              <dd class="body-3">Con AutoFirma, la página conversa con ella por la dirección 127.0.0.1, que no sale de tu ordenador, y tu clave privada no se mueve de tu tarjeta. Con el archivo .p12, firma el propio navegador: ni el archivo ni su contraseña salen de la pestaña.</dd>
             </div>
             <div>
               <dt class="title-2">El navegador lo hace cumplir</dt>
@@ -252,8 +253,8 @@
         <ol class="pasos-lista">
           <li>
             <span class="pasos-num" aria-hidden="true">1</span>
-            <h3 class="title-2">Instala AutoFirma</h3>
-            <p class="body-6">Desde <a href="https://firmaelectronica.gob.es/descargas" rel="noopener" target="_blank">firmaelectronica.gob.es</a>, el portal oficial. Es gratuito y basta con hacerlo una vez.</p>
+            <h3 class="title-2">Prepara tu certificado</h3>
+            <p class="body-6">En el ordenador, instala AutoFirma desde <a href="https://firmaelectronica.gob.es/descargas" rel="noopener" target="_blank">firmaelectronica.gob.es</a>, el portal oficial. En el móvil, ten a mano el archivo .p12 o .pfx de tu certificado.</p>
           </li>
           <li>
             <span class="pasos-num" aria-hidden="true">2</span>
@@ -262,8 +263,8 @@
           </li>
           <li>
             <span class="pasos-num" aria-hidden="true">3</span>
-            <h3 class="title-2">Firma en AutoFirma</h3>
-            <p class="body-6">AutoFirma te pide el certificado y el PIN en su propia ventana. Al terminar, descargas el PDF firmado.</p>
+            <h3 class="title-2">Firma</h3>
+            <p class="body-6">AutoFirma te pide el certificado y el PIN en su propia ventana. Con el archivo, escribes aquí su contraseña y firma el navegador. Al terminar, descargas el PDF firmado.</p>
           </li>
         </ol>
       </section>
@@ -276,7 +277,7 @@
         <div class="preguntas-lista">
           <details>
             <summary class="title-2">¿Tiene validez legal?</summary>
-            <p class="body-3">La firma con certificado que hace AutoFirma es una firma electrónica en formato PAdES. Con el DNIe es una firma cualificada, que la ley equipara a la manuscrita. Con un certificado de la FNMT instalado en el ordenador es una firma avanzada con certificado cualificado, la que aceptan a diario la Administración y la mayoría de empresas. La rúbrica estampada, en cambio, es solo la imagen de tu firma: vale donde basta una firma escaneada.</p>
+            <p class="body-3">La firma con certificado, con AutoFirma o con el archivo .p12, es una firma electrónica en formato PAdES. Con el DNIe es una firma cualificada, que la ley equipara a la manuscrita. Con un certificado de la FNMT, instalado en el ordenador o en su archivo .p12, es una firma avanzada con certificado cualificado, la que aceptan a diario la Administración y la mayoría de empresas. La rúbrica estampada, en cambio, es solo la imagen de tu firma: vale donde basta una firma escaneada.</p>
           </details>
           <details>
             <summary class="title-2">¿Se sube mi documento a algún sitio?</summary>
@@ -284,7 +285,7 @@
           </details>
           <details>
             <summary class="title-2">¿Qué tengo que instalar?</summary>
-            <p class="body-3">Nada para unir, separar, organizar, marcar o rubricar. Para firmar con certificado necesitas AutoFirma 1.9 o posterior y tu certificado instalado, o tu DNIe con un lector.</p>
+            <p class="body-3">Nada para unir, separar, organizar, marcar o rubricar. Para firmar con certificado, nada si tienes el archivo .p12 o .pfx de tu certificado. Para firmar con el DNIe o con un certificado instalado, necesitas AutoFirma 1.9 o posterior y, con el DNIe, un lector.</p>
           </details>
           <details>
             <summary class="title-2">Mi PDF tiene contraseña</summary>
@@ -296,7 +297,11 @@
           </details>
           <details>
             <summary class="title-2">¿Funciona en el móvil?</summary>
-            <p class="body-3">Unir, separar, organizar, marcar y rubricar, sí. La firma con certificado necesita AutoFirma en un ordenador con Windows, macOS o Linux: en el móvil haría falta un servidor intermedio, y Rúbrica no usa ninguno.</p>
+            <p class="body-3">Sí. Unir, separar, organizar, marcar y rubricar funcionan igual que en el ordenador. Para firmar con certificado, abre el archivo .p12 o .pfx de tu certificado: la firma se hace en el navegador del móvil. Solo AutoFirma, para el DNIe o un certificado instalado, necesita un ordenador con Windows, macOS o Linux.</p>
+          </details>
+          <details>
+            <summary class="title-2">¿Cómo consigo el archivo .p12 de mi certificado?</summary>
+            <p class="body-3">Es la copia de seguridad de tu certificado, con su clave. En Windows, abre «Administrar certificados de usuario», busca el tuyo en Personal, Certificados, y elige Todas las tareas, Exportar, marcando «Exportar la clave privada». En Firefox, ve a Ajustes, Privacidad y seguridad, Ver certificados, Sus certificados, y pulsa Hacer copia. En macOS, en Acceso a Llaveros, exporta el certificado como .p12. Ponle una contraseña larga y guárdalo como guardarías tu DNI: con ese archivo y su contraseña se puede firmar en tu nombre.</p>
           </details>
           <details>
             <summary class="title-2">¿Dónde se guardan mis firmas manuscritas?</summary>

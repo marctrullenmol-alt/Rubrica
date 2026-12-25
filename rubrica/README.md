@@ -6,7 +6,7 @@ Rúbrica es una web estática, en español, que reúne en una sola mesa de traba
 
 | Herramienta | Qué hace |
 | --- | --- |
-| Firmar con certificado | Firma PAdES con tu DNIe o tu certificado mediante AutoFirma. Firma visible (dibujas el recuadro sobre la página) o invisible, con motivo, lugar, contacto, texto del sello y algoritmo. |
+| Firmar con certificado | Firma PAdES de dos maneras: con tu DNIe o tu certificado mediante AutoFirma, o con el archivo .p12 / .pfx del certificado directamente en el navegador (también en el móvil). Firma visible (dibujas el recuadro sobre la página) o invisible, con motivo, lugar, contacto, texto del sello y algoritmo. |
 | Rubricar | Estampa tu firma manuscrita, dibujada o subida como foto, en una página o repetida en todas. Las firmas se guardan en este navegador y se pueden exportar. |
 | Unir | Junta varios PDF; se reordenan arrastrando o con el teclado. |
 | Extraer páginas | Un PDF con las páginas elegidas (`1-3, 5, 8-10`), una página por archivo o cortes cada N páginas, en ZIP. |
@@ -41,6 +41,7 @@ rubrica/
 │   ├── registro.js       sello que cuenta envíos a otros servidores
 │   ├── portada.js        bucle de vídeo, lema y animaciones de la portada
 │   ├── fondo.js          fondo de guilloche
+│   ├── firma/            firma con archivo .p12: ASN.1, cifrados antiguos, PKCS #12 y PAdES
 │   └── herramientas/     resumen, unir, extraer, organizar, marcar, datos, rubricar, certificado
 ├── assets/               bucle de portada (MP4 y WebP), favicon, imagen para redes, fuentes
 └── vendor/               autoscript.js, pdf.min.mjs, pdf.worker.min.mjs, pdf-lib.min.js y licencias
@@ -72,7 +73,10 @@ Para probar todo sin papeles propios, pulsa «Probar con un documento de ejemplo
 
 ### Firmar con certificado
 
-Necesitas [AutoFirma](https://firmaelectronica.gob.es/descargas) instalada y tu certificado (DNIe con lector, o certificado instalado en el sistema). La página habla con AutoFirma por `127.0.0.1` o por el protocolo `afirma://`; el PIN se escribe en la ventana de AutoFirma, nunca en la web. En el móvil no se puede firmar con certificado: haría falta un servidor intermedio y Rúbrica no usa ninguno.
+Hay dos maneras, y las dos dan una firma PAdES (`ETSI.CAdES.detached`):
+
+- **Con AutoFirma.** Necesitas [AutoFirma](https://firmaelectronica.gob.es/descargas) instalada y tu certificado (DNIe con lector, o certificado instalado en el sistema). La página habla con AutoFirma por `127.0.0.1` o por el protocolo `afirma://`; el PIN se escribe en la ventana de AutoFirma, nunca en la web. Solo funciona en un ordenador.
+- **Con el archivo del certificado (.p12 / .pfx).** Funciona en cualquier navegador actual, también en el móvil. El archivo se abre con su contraseña en la propia página (`js/firma/p12.js`), la clave privada se importa en WebCrypto como no exportable y la firma CMS se construye en `js/firma/pades.js`. Nada sale de la pestaña. Admite los formatos que exportan Windows, Firefox, macOS y OpenSSL: AES con PBKDF2, 3DES, RC2 y RC4, claves RSA y de curva elíptica. Firma un PDF que aún no tenga firmas; para añadir una firma a un PDF ya firmado hay que usar AutoFirma, que hace una actualización incremental. Necesita una dirección segura (https o localhost), porque WebCrypto solo existe ahí.
 
 ## Privacidad
 
@@ -85,8 +89,8 @@ Necesitas [AutoFirma](https://firmaelectronica.gob.es/descargas) instalada y tu 
 
 Sube el contenido de esta carpeta a cualquier alojamiento estático (Hostinger, GitHub Pages, Netlify, Cloudflare Pages…). Antes:
 
-1. Cambia en `index.html` las etiquetas `og:url` y `og:image` por la dirección pública definitiva (están marcadas con `DEPLOY STEP`).
-2. Si publicas en una subcarpeta, ajusta los enlaces `/` de `404.html`.
+1. Cambia en `index.html` las etiquetas `og:url` y `og:image` por la dirección pública definitiva (ahora apuntan a GitHub Pages).
+2. Ajusta los enlaces de `404.html` a la carpeta donde publiques (ahora apuntan a `/Rubrica/`).
 3. Mantén la cabecera CSP. Si tu alojamiento añade la suya, que permita lo mismo: `connect-src 'self' ws://127.0.0.1:* wss://127.0.0.1:* http://127.0.0.1:* https://127.0.0.1:*` y `frame-src afirma:`.
 
 ## Créditos y licencias

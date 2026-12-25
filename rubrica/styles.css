@@ -870,6 +870,8 @@ body.pausado *, body.pausado *::before, body.pausado *::after { animation-play-s
 .siguiente .fichas a { text-decoration: none; display: inline-flex; align-items: center; }
 
 .insp-grupo { display: grid; gap: var(--s-300); }
+/* Vacía no deja hueco, pero sigue en su sitio para que los lectores de pantalla lean el error cuando llegue. */
+.insp-grupo > .estado:empty { position: absolute; min-height: 0; }
 .insp-seccion-sub { display: grid; gap: var(--s-100); }
 .insp-fila-enlaces { justify-content: space-between; }
 .insp-detalles { border-top: 1px solid var(--linea); padding-top: var(--s-200); display: grid; gap: var(--s-100); }
@@ -878,6 +880,22 @@ body.pausado *, body.pausado *::before, body.pausado *::after { animation-play-s
 .coordenadas { margin: 0; padding: var(--s-100); border: 1px solid var(--linea); border-radius: var(--r-control); background: var(--superficie); white-space: pre-wrap; word-break: break-all; font-size: 12px; line-height: 18px; }
 .requisitos { display: grid; gap: var(--s-100); margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 20px; color: var(--tinta-2); }
 .requisitos strong { color: var(--tinta); }
+
+/* certificado abierto desde un archivo .p12 / .pfx */
+.archivo-cert-nombre { overflow-wrap: anywhere; }
+.tarjeta-cert {
+  display: grid; gap: var(--s-100); padding: var(--s-200);
+  border: 1px solid var(--linea); border-radius: var(--r-panel); background: var(--papel);
+}
+.tarjeta-cert-cabeza { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s-100); align-items: start; }
+.tarjeta-cert-cabeza > svg { width: 24px; height: 24px; fill: none; stroke: var(--acento); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.tarjeta-cert-cabeza strong { display: block; font-size: 15px; line-height: 20px; color: var(--tinta); overflow-wrap: anywhere; }
+.tarjeta-cert-cabeza span { font-family: var(--f-mono); font-size: 13px; line-height: 18px; color: var(--tinta-2); }
+.tarjeta-cert-datos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-50) var(--s-100); margin: 0; font-size: 13px; line-height: 18px; }
+.tarjeta-cert-datos dt { color: var(--tinta-3); }
+.tarjeta-cert-datos dd { margin: 0; color: var(--tinta); overflow-wrap: anywhere; }
+.tarjeta-cert .boton-enlace { justify-self: start; }
+.pista-firma { color: var(--tinta-3); text-align: center; }
 .datos-form { margin: 0; padding: 0; border: 0; min-width: 0; }
 .datos-form:disabled { opacity: 0.55; }
 .entrada-sufijo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-75); color: var(--tinta-3); }
