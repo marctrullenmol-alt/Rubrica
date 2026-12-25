@@ -3,8 +3,9 @@
 import * as documento from './documento.js';
 import { pintarPagina } from './motor.js';
 import {
-  $, $$, h, svg, icono, plural, formatoBytes, descargar, anunciar, nota,
+  $, $$, h, svg, icono, plural, formatoBytes, descargar, anunciar, nota, movimientoReducido,
 } from './util.js';
+import { esTactil } from './tactil.js';
 
 import resumen from './herramientas/resumen.js';
 import unir from './herramientas/unir.js';
@@ -36,6 +37,37 @@ const escenario = () => $('#escenario');
 const inspector = () => $('[data-inspector]');
 const bandeja = () => $('[data-resultado]');
 
+// En pantallas estrechas la mesa va en una sola columna y se desplaza la página entera.
+const apilada = () => window.matchMedia('(max-width: 860px)').matches;
+
+/** Salta sin animación: la página tiene desplazamiento suave en el CSS y aquí el contenido acaba de cambiar. */
+function saltarA(y) {
+  const raiz = document.documentElement;
+  const previo = raiz.style.scrollBehavior;
+  raiz.style.scrollBehavior = 'auto';
+  window.scrollTo(0, Math.max(0, y));
+  raiz.style.scrollBehavior = previo;
+}
+
+/** Lleva la página a `el`, dejándolo justo debajo de la cabecera fija de la mesa. */
+function irDebajoDeLaCabecera(el) {
+  const alto = $('.mesa-barra')?.getBoundingClientRect().height || 0;
+  saltarA(el.getBoundingClientRect().top + window.scrollY - alto - 8);
+}
+
+/** En el móvil, el carril es una fila que se desliza: la herramienta activa tiene que verse. */
+function mostrarEnCarril(item) {
+  const carril = $('[data-carril]');
+  if (!item || !carril || carril.scrollWidth <= carril.clientWidth + 1) return;
+  const c = carril.getBoundingClientRect();
+  const a = item.getBoundingClientRect();
+  if (a.left >= c.left && a.right <= c.right) return;
+  carril.scrollTo({
+    left: carril.scrollLeft + (a.left + a.width / 2) - (c.left + c.width / 2),
+    behavior: movimientoReducido() ? 'auto' : 'smooth',
+  });
+}
+
 export function iniciarMesa(opciones) {
   ctxApp = opciones;
   documento.escuchar(({ motivo }) => {
@@ -60,8 +92,11 @@ export const herramientaActual = () => activa?.id || null;
 export function mostrar(id) {
   const herramienta = HERRAMIENTAS[id] ? id : 'resumen';
   if (activa?.id === herramienta && instancia) return;
+  const cambio = Boolean(activa);
   if (activa && activa.id !== herramienta) limpiarResultado();
   montar(herramienta);
+  // Desde el resultado, al final de la página, la herramienta nueva se ve desde el principio.
+  if (cambio && apilada() && window.scrollY > 0) saltarA(0);
 }
 
 /** Vuelve a montar la herramienta activa (por ejemplo, tras un error al abrir un archivo). */
@@ -87,6 +122,7 @@ function montar(id, { conservarFoco = false } = {}) {
     if (a.dataset.herramienta === id) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+  mostrarEnCarril($(`[data-herramienta="${id}"]`));
   escenario().replaceChildren();
   escenario().scrollTop = 0;
   escenario().setAttribute('aria-label', activa.etiquetaEscenario || 'Documento');
@@ -188,7 +224,7 @@ export function mostrarResultado(r) {
   b.hidden = false;
   $('#inspector').scrollTop = 0;
   b.querySelector('[data-resultado-titulo]')?.focus({ preventScroll: true });
-  if (window.matchMedia('(max-width: 860px)').matches) b.scrollIntoView({ block: 'start' });
+  if (apilada()) irDebajoDeLaCabecera(b);
   anunciar(`${r.titulo || 'Listo'}: ${r.nombre}.`);
 
   const d = documento.doc();
@@ -204,7 +240,10 @@ export function mostrarResultado(r) {
 
 /* ---------------------------------------------------------- piezas comunes para herramientas */
 
-export function vacio(raiz, { titulo = 'Abre un PDF para empezar', texto = 'Arrástralo aquí o elígelo de tu equipo. No se sube a ningún sitio.', extra = null, sinEjemplo = false } = {}) {
+export function vacio(raiz, { titulo = 'Abre un PDF para empezar', texto = null, extra = null, sinEjemplo = false } = {}) {
+  texto ??= esTactil()
+    ? 'Elígelo entre tus archivos. No se sube a ningún sitio.'
+    : 'Arrástralo aquí o elígelo de tu equipo. No se sube a ningún sitio.';
   const hoja = h('div', { class: 'vacio-hoja' },
     icono('i-abrir'),
     h('h2', { class: 'heading-6' }, titulo),
