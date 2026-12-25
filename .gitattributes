@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+# Las librerías se guardan tal cual: sus huellas SHA-256 están en rubrica/THIRD_PARTY.md
+rubrica/vendor/** -text
